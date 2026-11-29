@@ -1,20 +1,21 @@
-Copyright (c) 2026 Joseph Alexsander — Todos os direitos reservados.
+MIT License
 
-Este repositório e todo o seu conteúdo (código-fonte, documentação, arquitetura,
-design e materiais associados) são protegidos pela Lei de Direitos Autorais
-(Lei nº 9.610/98) e pelas leis internacionais de copyright aplicáveis.
+Copyright (c) 2026 Joseph Alexsander
 
-É PROIBIDO, sem autorização prévia e por escrito do autor:
-- reproduzir, distribuir ou publicar partes substanciais deste código;
-- usar este código, total ou parcialmente, em produtos ou serviços comerciais;
-- criar obras derivadas, forks comerciais ou reimplementações baseadas neste código;
-- remover ou alterar avisos de autoria e copyright.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-É PERMITIDO:
-- leitura e estudo do código com fins educacionais;
-- avaliação técnica por recrutadores, entrevistadores e candidatos a colaboração;
-- citação curta com atribuição clara de autoria e link para este repositório.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Para solicitar licença ou autorização de uso: josephkrescher@gmail.com
-
-SPDX-License-Identifier: LicenseRef-Proprietary-All-Rights-Reserved
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
