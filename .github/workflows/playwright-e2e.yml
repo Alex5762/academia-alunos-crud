@@ -1,0 +1,120 @@
+name: Playwright E2E
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: playwright-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browser-e2e:
+    name: Browser E2E (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      database:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+          MYSQL_DATABASE: academia_alunos
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install MySQL client
+        run: sudo apt-get update && sudo apt-get install --yes default-mysql-client
+
+      - name: Prepare isolated database
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+        run: bash tests/prepare-foundation-database.sh
+
+      - name: Provision disposable administrator
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+        run: bash tests/provision-user.sh
+
+      - name: Install Playwright and browser dependencies
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.65.2
+          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+
+      - name: Start isolated PHP application
+        env:
+          APP_ENV: production
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+          BASE_URL: http://127.0.0.1:8080
+        run: |
+          set -Eeuo pipefail
+          php -S 127.0.0.1:8080 -t . > /tmp/fitcontrol-playwright-php.log 2>&1 &
+          echo "$!" > /tmp/fitcontrol-playwright-php.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$BASE_URL/login.php" >/dev/null; then
+              echo "FitControl respondeu em $BASE_URL."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/fitcontrol-playwright-php.log
+          echo "O servidor PHP não ficou pronto." >&2
+          exit 1
+
+      - name: Run browser E2E
+        env:
+          BASE_URL: http://127.0.0.1:8080
+        run: node tests/e2e-fitcontrol.mjs
+
+      - name: Stop isolated PHP application
+        if: always()
+        run: |
+          if [ -f /tmp/fitcontrol-playwright-php.pid ]; then
+            kill "$(cat /tmp/fitcontrol-playwright-php.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-e2e-failure-screenshots
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
