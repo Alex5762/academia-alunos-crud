@@ -346,3 +346,25 @@ Execução: [GitHub Actions run 47547484889](https://github.com/Alex5762/academi
 Análise: [SonarCloud — PR #16](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=16).
 
 **Lição do caso:** não interpretar apenas o resumo do Quality Gate. Quando uma métrica falha sem indicar o motivo, abrir o filtro de Issues com período New Code e tipo Code Smell para localizar regra e linha antes de alterar o código.
+
+
+## 14. Revalidação da PR #15 após sincronização com main — 05/12/2026
+
+**PR:** [#15 — security: fixa versão do setup-php e habilita Dependabot](https://github.com/Alex5762/academia-alunos-crud/pull/15)
+
+Após a integração da PR #16, a branch de segurança foi sincronizada com `main` por um commit de merge sem reescrever o histórico.
+
+- Commit de sincronização: `9816382b2897802452eeb98111e1666349e973f2`.
+- Base atualizada: `main` em `23d9dd579816c661bd142b6917b5aae99930bcdb`.
+- GitHub Actions: 12/12 jobs concluídos com sucesso.
+- Dependabot configuration check: sucesso.
+- SonarCloud: Quality Gate Passed; 0 novos problemas, 0 novos riscos de dependência e 0 Security Hotspots novos.
+- GitHub reporta a PR sem conflitos e sem commits atrás da base.
+
+A referência usada para `shivammathur/setup-php` é o commit `eb7c497e18156a6bbabfef1d3a82760b9eda3962`, cujo commit upstream oficial tem a mensagem `Bump version to 2.40.0` e assinatura verificada pelo GitHub (`verified: true`).
+
+Arquivos alterados pela PR: `.github/workflows/ci.yml` (sete referências do setup-php fixadas ao SHA) e `.github/dependabot.yml` (atualização semanal de GitHub Actions).
+
+**Situação:** tecnicamente validada; permanece aberta em Draft até autorização explícita para integração.
+Execução validada: [GitHub Actions run 47548077263](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47548077263).
+Análise: [SonarCloud — PR #15](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=15).
