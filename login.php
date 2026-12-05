@@ -194,7 +194,6 @@ $emailPreenchido = isset($_POST['email']) && is_string($_POST['email']) ? $_POST
                 autocomplete="username"
                 inputmode="email"
                 required
-                autofocus
                 value="<?= escapar($emailPreenchido) ?>"
             >
 
