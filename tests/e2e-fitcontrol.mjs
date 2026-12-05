@@ -72,7 +72,7 @@ for (const engine of engines) {
     if (firstBrowser) {
       await page.getByRole("heading", { name: "Crie sua senha pessoal" }).waitFor({ timeout: 15000 });
       await page.getByLabel("Senha temporária").fill(temporaryPassword);
-      await page.getByLabel("Nova senha").fill(permanentPassword);
+      await page.getByLabel("Nova senha", { exact: true }).fill(permanentPassword);
       await page.getByLabel("Confirme a nova senha").fill(permanentPassword);
       await page.getByRole("button", { name: "Salvar nova senha" }).click();
       activePassword = permanentPassword;
