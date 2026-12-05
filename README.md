@@ -12,7 +12,7 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Limitação persistente de tentativas de login.
 - Auditoria append-only com encadeamento SHA-256.
 - CRUD original de alunos protegido por autenticação e permissões.
-- Gestão de alunos com status ativo/inativo, filtros por situação e pesquisa por nome, e-mail único por aluno.
+- Gestão de alunos com status ativo/inativo, filtros por situação e pesquisa por nome, e-mail ou telefone; cada e-mail pertence a um único aluno.
 - Inativação/reativação por POST com CSRF, RBAC, transação e auditoria; exclusão física aposentada (HTTP 410).
 - Catálogo de planos com rascunhos, ativação/inativação e preservação dos snapshots contratados.
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
