@@ -242,6 +242,30 @@ grep -Fq 'Aluno cadastrado com sucesso!' "$TMP_DIR/student-created.html" || fail
 STUDENT_ID="$(db_value "SELECT id FROM alunos WHERE email = 'foundation-http@example.test' LIMIT 1")"
 [[ "$STUDENT_ID" =~ ^[0-9]+$ ]] || fail "Aluno de integração não encontrado no banco."
 
+# Cadastro duplicado deve ser recusado mesmo com diferença de caixa.
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/cadastro.php" -o "$TMP_DIR/student-duplicate-form.html"
+TOKEN="$(get_token "$TMP_DIR/student-duplicate-form.html")"
+curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar.php" \
+    --data-urlencode "token=$TOKEN" --data-urlencode "id=" \
+    --data-urlencode "nome=Aluno duplicado" --data-urlencode "telefone=21999990001" \
+    --data-urlencode "email=FOUNDATION-HTTP@EXAMPLE.TEST" --data-urlencode "plano=Mensal" \
+    -o "$TMP_DIR/student-duplicate-rejected.html"
+grep -Fq 'Este e-mail já está cadastrado para outro aluno.' "$TMP_DIR/student-duplicate-rejected.html" \
+    || fail "Cadastro não recusou e-mail duplicado case-insensitive."
+[[ "$(db_value "SELECT COUNT(*) FROM alunos WHERE email = 'foundation-http@example.test'")" == "1" ]] \
+    || fail "Tentativa de cadastro duplicado alterou a quantidade de alunos."
+
+# A edição pode manter o próprio e-mail sem ser sinalizada como duplicidade.
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/cadastro.php?id=$STUDENT_ID" -o "$TMP_DIR/student-own-email-form.html"
+TOKEN="$(get_token "$TMP_DIR/student-own-email-form.html")"
+curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar.php" \
+    --data-urlencode "token=$TOKEN" --data-urlencode "id=$STUDENT_ID" \
+    --data-urlencode "nome=Aluno Foundation HTTP" --data-urlencode "telefone=21999990000" \
+    --data-urlencode "email=foundation-http@example.test" --data-urlencode "plano=Mensal" \
+    -o "$TMP_DIR/student-own-email-updated.html"
+grep -Fq 'Aluno atualizado com sucesso!' "$TMP_DIR/student-own-email-updated.html" \
+    || fail "Edição não permitiu manter o próprio e-mail."
+
 curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/usuarios.php" -o "$TMP_DIR/users.html"
 TOKEN="$(get_token "$TMP_DIR/users.html")"
 curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar-usuario.php" \
