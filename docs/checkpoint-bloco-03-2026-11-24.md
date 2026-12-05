@@ -334,3 +334,49 @@ A antiga PR #1 permanece Draft e não deve ser mesclada em massa.
 - A migration 016 foi validada em MySQL 8.0 e MariaDB 10.11. Execução CI `47468197391`, HEAD `8a1e78cc059c11a4d2dec1543eacd856f9020089`: **12/12 jobs aprovados**.
 - Documentação de instalação e do Bloco 02 atualizada com a ordem da migration 016 e o procedimento para resolver colisões antigas.
 - PR #12 permanece aberta em Draft, base `main`. Nenhum merge foi realizado; nenhuma alteração foi feita no banco local/real. A integração aguarda revisão final e autorização explícita.
+
+
+## Registro pós-merge — PR #12 — 2026-12-05
+
+Esta seção atualiza o estado anterior da remediação pós-homologação, que descrevia a PR #12 ainda aberta em Draft.
+
+### Integração confirmada
+
+- PR #12 — `fix: enforce unique student email`: **fechada e mesclada**.
+- Branch integrada: `fix/student-email-uniqueness`.
+- HEAD da PR: `9bf4e0c0c4e6cd22c433596924a11f3a921ce0b1`.
+- Base anterior: `d92bc4d0a0c593e5f884987a99c00e783523c790`.
+- Commit de merge: `b9befed7f266cfb9db16a4e5b9231e0977e3bbd2`.
+- A consulta direta à referência `main` confirmou que ela aponta exatamente para o commit de merge acima.
+- CI da PR no HEAD exato: run `47468778042`, **12/12 jobs aprovados**.
+- CI pós-merge no commit de merge: run `47470711462`, **12/12 jobs aprovados**, incluindo MySQL 8.0, MariaDB 10.11, integração HTTP, qualidade PHP, migrations e proteção Apache.
+- A branch `main` continua protegida. Os checks obrigatórios consultados incluem Apache webroot protection, Foundation HTTP integration (MySQL 8.0), Foundation database (MariaDB 10.11), Foundation database (MySQL 8.0) e PHP quality and unit tests.
+
+### Estado operacional do banco
+
+- A migration `016_student_email_unique.sql` está integrada e validada em bancos descartáveis MySQL 8.0 e MariaDB 10.11.
+- A migration lista colisões de e-mail segundo a collation da coluna e tenta criar o índice UNIQUE `uq_alunos_email`. Se houver duplicidades, o comando falha sem apagar, mesclar ou reescrever alunos.
+- Nenhuma migration foi executada no XAMPP/local ou em banco de produção/destino durante esta integração.
+- Nenhum backup local foi criado ou validado nesta etapa.
+- A CI verde não substitui inspeção do banco existente, backup verificável, conferência de versão/engine e smoke tests no ambiente alvo.
+
+### Próxima fase — homologação controlada da migration 016
+
+- [x] Confirmar PR #12 mesclada.
+- [x] Confirmar que `main` aponta para o commit de merge.
+- [x] Confirmar CI 12/12 no HEAD da PR.
+- [x] Confirmar CI pós-merge 12/12 no commit de merge.
+- [ ] Atualizar o clone local a partir de `main` e conferir o SHA antes de testar.
+- [ ] Confirmar que o servidor de banco atende à versão documentada: MySQL 8.0 ou MariaDB 10.11.
+- [ ] Identificar explicitamente o ambiente e confirmar que o alvo não é produção ou banco compartilhado sem autorização.
+- [ ] Fazer backup completo de `academia_alunos`, fora do webroot, e comprovar que pode ser lido/restaurado em ambiente de teste.
+- [ ] Inspecionar schema, tabela `alunos`, coluna `email`, collation, índices existentes e engine antes de qualquer alteração.
+- [ ] Executar somente a consulta de preflight de duplicidades da migration 016 e registrar o resultado, sem executar ainda o `ALTER TABLE`.
+- [ ] Se houver colisões, identificar os registros e decidir manualmente como corrigi-los; não apagar/mesclar automaticamente nem prosseguir para o índice.
+- [ ] Somente após backup verificável, preflight sem colisões e autorização explícita, aplicar a migration 016 uma única vez.
+- [ ] Confirmar a existência do índice UNIQUE `uq_alunos_email` e validar cadastro/edição no ambiente alvo.
+- [ ] Registrar evidências e resultado em novo checkpoint.
+
+**Regra de segurança:** não executar os scripts de teste `tests/migration-block-03.sh` ou `tests/prepare-block-03-test-database.sh` no banco real/XAMPP. Eles preparam bancos descartáveis e podem importar schema, criar fixtures e executar diversas migrations. Para o ambiente existente, seguir o procedimento controlado acima.
+
+**Estado:** integração de código e CI pós-merge concluídas. A homologação operacional da migration 016 continua pendente; nenhum banco local/real foi alterado por esta etapa.
