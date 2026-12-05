@@ -473,6 +473,20 @@ if [[ "\${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     BLOCK03_STUDENT_ID="$(db_value "SELECT id FROM alunos WHERE email = '$BLOCK03_EMAIL'")"
     [[ "$BLOCK03_STUDENT_ID" =~ ^[1-9][0-9]*$ ]] || fail "Aluno de teste do Bloco 03 não foi criado."
 
+    # Um aluno não pode assumir o e-mail pertencente a outro cadastro.
+    curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/cadastro.php?id=$BLOCK03_STUDENT_ID" -o "$TMP_DIR/block03-student-edit-form.html"
+    TOKEN="$(get_token "$TMP_DIR/block03-student-edit-form.html")"
+    curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar.php" \
+        --data-urlencode "token=$TOKEN" --data-urlencode "id=$BLOCK03_STUDENT_ID" \
+        --data-urlencode "nome=Aluno HTTP Bloco 03" --data-urlencode "telefone=21990003003" \
+        --data-urlencode "email=foundation-http@example.test" --data-urlencode "plano=Mensal" \
+        -o "$TMP_DIR/block03-student-duplicate-email-rejected.html"
+    grep -Fq 'Este e-mail já está cadastrado para outro aluno.' "$TMP_DIR/block03-student-duplicate-email-rejected.html" \
+        || fail "Edição permitiu assumir o e-mail de outro aluno."
+    BLOCK03_EMAIL_AFTER_REJECTION="$(db_value "SELECT email FROM alunos WHERE id = $BLOCK03_STUDENT_ID")"
+    [[ "$BLOCK03_EMAIL_AFTER_REJECTION" == "$BLOCK03_EMAIL" ]] \
+        || fail "Edição rejeitada alterou o e-mail original do aluno."
+
     curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/planos.php?nova_matricula=1&aluno_id=$BLOCK03_STUDENT_ID" -o "$TMP_DIR/block03-enrollment-form.html"
     grep -Fq 'Confirmar matrícula' "$TMP_DIR/block03-enrollment-form.html" || fail "Formulário de contratação não abriu."
     TOKEN="$(get_token "$TMP_DIR/block03-enrollment-form.html")"
