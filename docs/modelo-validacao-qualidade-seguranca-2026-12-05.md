@@ -323,3 +323,26 @@ Captura enviada em 05/12/2026:
 A nota B não equivale, por si só, a um code smell novo identificado. A classificação de manutenibilidade é baseada no technical debt ratio, não apenas na contagem de New Issues. O painel atual não expõe a issue, regra ou linha responsável. Portanto, não atribuir a reprovação a `autofocus` ou ao teste shell sem evidência.
 
 **Próxima investigação:** abrir a condição **Maintainability Rating** no resumo da PR e consultar a visão de métricas/Issues filtrada por new code. Confirmar também por que o SonarCloud detectou zero linhas novas apesar das alterações listadas pelo GitHub. Não alterar código nem relaxar o Quality Gate até esclarecer a divergência.
+
+
+## 13. Resultado final da PR #16 — 05/12/2026
+
+**PR:** [#16 — quality: remove autofocus and modernize shell test](https://github.com/Alex5762/academia-alunos-crud/pull/16)  
+**Commit validado:** `c7312d21dccb4fc1286c799b5204e8e427d29748`
+
+A investigação visual no SonarCloud encontrou um único Code Smell em `tests/webroot-protection.sh`, linha 23: recomendação para usar `[[ ... ]]` em vez de `[ ... ]` em testes condicionais Bash. A linha foi ajustada para:
+
+```bash
+[[ -f .git/config ]] || fail "O teste espera o checkout Git completo para validar o bloqueio de .git."
+```
+
+Resultado após a correção:
+- GitHub Actions: **12/12 jobs aprovados**; workflow concluído com sucesso.
+- SonarCloud: **Quality Gate Passed**.
+- SonarCloud reportou 0 novos problemas, 0 novos riscos de dependência e 0 Security Hotspots novos.
+- PR #16 permanece aberta, Draft e não mesclada até revisão/aprovação explícita.
+
+Execução: [GitHub Actions run 47547484889](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47547484889).  
+Análise: [SonarCloud — PR #16](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=16).
+
+**Lição do caso:** não interpretar apenas o resumo do Quality Gate. Quando uma métrica falha sem indicar o motivo, abrir o filtro de Issues com período New Code e tipo Code Smell para localizar regra e linha antes de alterar o código.
