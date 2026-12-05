@@ -285,3 +285,27 @@ A PR #15, `security/pin-setup-php-action`, substituiu as sete referências `shiv
 - `planos.php`, `revisoes-legado.php`, `usuarios.php` — os três `tabindex="0"` estão em contêineres de tabelas com rolagem horizontal. Não remover sem validar teclado: o foco no contêiner pode permitir que usuários de teclado rolem o conteúdo que não cabe na área visível. Registrar como decisão pendente de validação de acessibilidade, não como correção concluída nem como vulnerabilidade confirmada. Avaliar adicionar semântica de região nomeada e testar a rolagem por teclado; se mantido, documentar a justificativa e tratar o apontamento no Sonar após revisão.
 - `funcoes.php` — o hotspot da flag `Secure` é dependente do transporte: a configuração habilita a flag em HTTPS e a desabilita em HTTP para permitir o ambiente local XAMPP. Não aplicar `Secure=true` indiscriminadamente sem tratar o ambiente local. Antes de qualquer uso em produção, exigir HTTPS na borda e validar que a aplicação detecta corretamente HTTPS atrás do proxy confiável; realizar a revisão formal do Security Hotspot no Sonar.
 
+
+
+## 12. Atualização de execução — PR #16
+
+**PR:** [#16 — quality: remove autofocus and modernize shell test](https://github.com/Alex5762/academia-alunos-crud/pull/16)
+
+- GitHub Actions: 12/12 jobs concluídos com sucesso no HEAD `4869a7156869a754f804f30366eb6df2f3d32019`.
+- SonarCloud: Quality Gate **Failed**.
+- Condição reprovada: **Maintainability Rating on New Code = B**, enquanto o gate exige A.
+- A PR continua Draft e não foi mesclada.
+- Não há falha funcional indicada pela matriz de CI; isso não elimina a reprovação estática.
+
+O rating de manutenibilidade é calculado com base na relação entre esforço técnico estimado para corrigir issues de manutenibilidade e tamanho do código analisado. A escala padrão documentada classifica A até 5% e B de 5% a menos de 10%. Portanto, uma alteração pequena pode receber B por causa de um único issue; o rating sozinho não identifica qual regra/linha causou o resultado.
+
+### Investigação pendente
+
+- [ ] Abrir o link **B Maintainability Rating on New Code** no comentário/check do SonarCloud da PR #16.
+- [ ] Identificar issue key, regra, arquivo, linha, esforço de remediação e trecho afetado.
+- [ ] Confirmar se o apontamento foi introduzido pela remoção de `autofocus`, pela alteração do shell ou por outra linha contabilizada como new code.
+- [ ] Corrigir somente a causa confirmada e reexecutar CI + SonarCloud.
+- [ ] Não alterar o Quality Gate nem marcar issue como aceito apenas para obter status verde.
+
+Acesso direto à análise: [SonarQube Cloud — PR #16](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=16).
+
