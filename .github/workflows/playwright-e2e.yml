@@ -23,7 +23,7 @@ jobs:
       database:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
           MYSQL_DATABASE: academia_alunos
         ports:
           - 3306:3306
@@ -57,7 +57,7 @@ jobs:
           DB_PORT: 3306
           DB_NAME: academia_alunos
           DB_USER: root
-          DB_PASSWORD: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
         run: bash tests/prepare-foundation-database.sh
 
       - name: Provision disposable administrator
@@ -66,7 +66,7 @@ jobs:
           DB_PORT: 3306
           DB_NAME: academia_alunos
           DB_USER: root
-          DB_PASSWORD: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
         run: bash tests/provision-user.sh
 
       - name: Install Playwright and browser dependencies
@@ -81,7 +81,7 @@ jobs:
           DB_PORT: 3306
           DB_NAME: academia_alunos
           DB_USER: root
-          DB_PASSWORD: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
           BASE_URL: http://127.0.0.1:8080
         run: |
           set -Eeuo pipefail
