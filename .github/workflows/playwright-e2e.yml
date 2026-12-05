@@ -71,8 +71,8 @@ jobs:
 
       - name: Install Playwright and browser dependencies
         run: |
-          npm install --no-save --no-package-lock playwright@1.65.2
-          npx playwright install --with-deps chromium firefox webkit
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.65.2
+          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
       - name: Start isolated PHP application
         env:
