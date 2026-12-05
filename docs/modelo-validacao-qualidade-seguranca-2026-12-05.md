@@ -254,3 +254,34 @@ Documentação oficial:
 - [SonarQube Cloud — análise automática e baseada em CI](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/overview-of-integrated-cis)
 - [SonarQube Cloud — Quality Gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates)
 - [SonarQube Cloud — integração com GitHub e checks de PR](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/administering-your-projects/devops-platform-integration/github)
+
+
+## 11. Atualização de execução — 05/12/2026
+
+### SonarCloud já está publicando resultados nas Pull Requests
+
+Após a importação dos projetos, o GitHub recebeu o check **SonarCloud Code Analysis** e comentários do aplicativo SonarQube Cloud nas PRs #14 e #15.
+
+Resultados registrados pelo bot:
+- PR #14 (documentação): **Quality Gate passed**, 0 New issues, 0 Accepted issues, 0 New dependency risks e 0 Security Hotspots no código novo.
+- PR #15 (pin do setup-php): **Quality Gate passed**, 0 New issues, 0 Accepted issues, 0 New dependency risks e 0 Security Hotspots no código novo.
+- O Sonar também exibiu 0,0% de Coverage e 0,0% de Duplication *on New Code* nessas PRs. Não interpretar esses indicadores de PR documental/YAML como cobertura global ou como comprovação de testes de aplicação.
+
+Isso comprova que a análise SonarCloud já está chegando às Pull Requests pelo aplicativo GitHub. O workflow YAML da `main` não contém um job SonarScanner, mas isso não significa ausência de integração. **Não adicionar outro scanner ao GitHub Actions até conferir o método configurado em Administration → Analysis Method.** Evitar análise automática e CI-based duplicadas.
+
+### Correção do apontamento de SHA completo
+
+A PR #15, `security/pin-setup-php-action`, substituiu as sete referências `shivammathur/setup-php@v2` por SHA completo do commit assinado/verificado da release `v2.40.0` (`eb7c497e18156a6bbabfef1d3a82760b9eda3962`) e acrescentou Dependabot semanal para GitHub Actions.
+
+- GitHub Actions: 12/12 jobs aprovados.
+- SonarCloud Quality Gate: Passed.
+- PR #15 permanece Draft, sem merge.
+- As referências `actions/checkout@v4` não foram alteradas nesta correção; tratá-las separadamente após confirmar versões e SHAs.
+
+### Disposição inicial dos apontamentos remanescentes
+
+- `login.php` — remover `autofocus` é uma correção planejada, pois o foco automático pode deslocar o contexto do usuário ao abrir a página.
+- `tests/webroot-protection.sh` — substituir a expressão `test -f` apontada pelo Sonar por `[ -f ... ]`, preservando a mesma condição.
+- `planos.php`, `revisoes-legado.php`, `usuarios.php` — os três `tabindex="0"` estão em contêineres de tabelas com rolagem horizontal. Não remover sem validar teclado: o foco no contêiner pode permitir que usuários de teclado rolem o conteúdo que não cabe na área visível. Registrar como decisão pendente de validação de acessibilidade, não como correção concluída nem como vulnerabilidade confirmada. Avaliar adicionar semântica de região nomeada e testar a rolagem por teclado; se mantido, documentar a justificativa e tratar o apontamento no Sonar após revisão.
+- `funcoes.php` — o hotspot da flag `Secure` é dependente do transporte: a configuração habilita a flag em HTTPS e a desabilita em HTTP para permitir o ambiente local XAMPP. Não aplicar `Secure=true` indiscriminadamente sem tratar o ambiente local. Antes de qualquer uso em produção, exigir HTTPS na borda e validar que a aplicação detecta corretamente HTTPS atrás do proxy confiável; realizar a revisão formal do Security Hotspot no Sonar.
+
