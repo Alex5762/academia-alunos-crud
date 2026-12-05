@@ -135,7 +135,7 @@ Repositório: [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academ
 
 A branch main contém **.github/workflows/ci.yml**, com jobs de qualidade/sintaxe PHP, bancos MySQL 8.0 e MariaDB 10.11, validação do Bloco 02, integração HTTP, proteção do webroot, migrations e domínio do Bloco 03.
 
-Na auditoria de 05/12/2026, o workflow da main ainda não continha job SonarQube nem job Playwright. As verificações de CI existentes devem ser preservadas.
+Na auditoria de 05/12/2026, o arquivo `.github/workflows/ci.yml` da `main` não continha job SonarScanner nem job Playwright. A publicação do check SonarCloud nas PRs ocorre pela integração do aplicativo SonarCloud com o GitHub, registrada na seção 11; isso não equivale a um job SonarScanner no YAML. As verificações de CI existentes devem ser preservadas.
 
 ### Playwright já encontrado, mas fora da main
 
@@ -200,11 +200,13 @@ Nos três cartões, o Quality Gate aparecia como **Not computed** e Coverage sem
 ## 8. Plano de implantação
 
 ### Fase A — concluir a linha de base
-- [ ] Abrir e classificar as issues do FitControl, começando pelas sete referências de Actions sem SHA completo.
-- [ ] Revisar cookie Secure, autofocus, tabindex e o teste shell.
+- [x] Corrigir as sete referências `shivammathur/setup-php@v2`, fixadas ao SHA completo verificado na PR #15, e habilitar Dependabot semanal para GitHub Actions.
+- [x] Remover `autofocus` de `login.php` e ajustar o teste shell em `tests/webroot-protection.sh` para usar `[[ ... ]]`, conforme a PR #16.
+- [ ] Revisar separadamente as referências `actions/checkout@v4`; elas não foram alteradas na PR #15. Confirmar versão e SHA antes de decidir qualquer atualização.
+- [ ] Validar por teclado o uso de `tabindex="0"` nos contêineres com rolagem horizontal e concluir a revisão do hotspot de cookie `Secure`, considerando HTTPS, XAMPP e eventual proxy confiável.
 - [ ] Registrar os project keys e o método de análise ativo para cada projeto.
 - [ ] Confirmar se a importação automática de novos repositórios deve permanecer ativa.
-- [ ] Definir como interpretar e acompanhar o Quality Gate inicial, sem bloquear merge prematuramente.
+- [ ] Definir a linha de base do Quality Gate por projeto e acompanhar novos ciclos antes de tornar checks obrigatórios.
 
 ### Fase B — incorporar Playwright ao FitControl
 - [ ] Comparar os scripts da branch antiga com a main atual.
@@ -236,13 +238,14 @@ Nos três cartões, o Quality Gate aparecia como **Not computed** e Coverage sem
 Para continuar sem reconstruir o histórico:
 
 1. Ler este documento primeiro.
-2. Consultar a main e as PRs abertas no GitHub antes de qualquer alteração.
-3. Não presumir que Playwright ou SonarQube já estejam integrados à main.
-4. Começar pela Fase A; não corrigir issues em massa.
-5. Para código/workflow, criar branch isolada a partir da main mais recente, comparar o diff, executar CI e abrir PR Draft.
-6. Não fazer merge, executar migrations no XAMPP ou alterar dados/segredos sem autorização explícita.
+2. Consultar a `main`, a PR #14 e as demais PRs relevantes antes de qualquer alteração.
+3. Considerar as PRs #16 e #15 mescladas; a PR #14 é a documentação deste padrão e não deve ser mesclada sem revisão/aprovação explícita.
+4. Não presumir que Playwright esteja integrado à `main`. O SonarCloud já publica checks nas PRs pela integração com o GitHub, mas ainda não há job SonarScanner no workflow YAML.
+5. Retomar somente os itens ainda pendentes da Fase A que afetem a implantação e, em seguida, avançar para a Fase B (Playwright). Não repetir correções concluídas nas PRs #15 e #16.
+6. Para código/workflow, criar branch isolada a partir da `main` mais recente, comparar o diff, executar CI e abrir PR Draft.
+7. Não fazer merge, executar migrations no XAMPP ou alterar dados/segredos sem autorização explícita.
 
-**Prompt de retomada:** “Continue a implantação do modelo de validação documentado em docs/modelo-validacao-qualidade-seguranca-2026-12-05.md no repositório Alex5762/academia-alunos-crud. Primeiro confirme o estado atual da main, PRs e CI. Siga as fases do documento sem presumir que Playwright ou SonarQube já estejam integrados à main. Preserve o CI existente, trabalhe em branches isoladas e não faça merge nem execute migrations locais sem autorização.”
+**Prompt de retomada:** “Continue a implantação do modelo de validação documentado em `docs/modelo-validacao-qualidade-seguranca-2026-12-05.md` no repositório `Alex5762/academia-alunos-crud`. Primeiro confirme o estado atual da `main`, da PR #14, das PRs #15/#16 e da PR #1. Considere #15 e #16 mescladas e #14 ainda em revisão. Não repita correções já concluídas. Confirme as pendências restantes da Fase A e prepare a Fase B para incorporar Playwright em uma branch nova baseada na `main` atual. Preserve o CI existente e não faça merge nem execute migrations locais sem autorização.”
 
 ## 10. Referências e limites
 
@@ -275,7 +278,7 @@ A PR #15, `security/pin-setup-php-action`, substituiu as sete referências `shiv
 
 - GitHub Actions: 12/12 jobs aprovados.
 - SonarCloud Quality Gate: Passed.
-- PR #15 permanece Draft, sem merge.
+- No momento desse registro histórico, a PR #15 ainda estava em Draft e sem merge. O resultado posterior da integração está consolidado na seção 15.
 - As referências `actions/checkout@v4` não foram alteradas nesta correção; tratá-las separadamente após confirmar versões e SHAs.
 
 ### Disposição inicial dos apontamentos remanescentes
@@ -294,7 +297,7 @@ A PR #15, `security/pin-setup-php-action`, substituiu as sete referências `shiv
 - GitHub Actions: 12/12 jobs concluídos com sucesso no HEAD `4869a7156869a754f804f30366eb6df2f3d32019`.
 - SonarCloud: Quality Gate **Failed**.
 - Condição reprovada: **Maintainability Rating on New Code = B**, enquanto o gate exige A.
-- A PR continua Draft e não foi mesclada.
+- No momento desse registro histórico, a PR #16 continuava em Draft e ainda não havia sido mesclada. O resultado posterior da integração está consolidado nas seções 13 e 15.
 - Não há falha funcional indicada pela matriz de CI; isso não elimina a reprovação estática.
 
 O rating de manutenibilidade é calculado com base na relação entre esforço técnico estimado para corrigir issues de manutenibilidade e tamanho do código analisado. A escala padrão documentada classifica A até 5% e B de 5% a menos de 10%. Portanto, uma alteração pequena pode receber B por causa de um único issue; o rating sozinho não identifica qual regra/linha causou o resultado.
@@ -340,7 +343,7 @@ Resultado após a correção:
 - GitHub Actions: **12/12 jobs aprovados**; workflow concluído com sucesso.
 - SonarCloud: **Quality Gate Passed**.
 - SonarCloud reportou 0 novos problemas, 0 novos riscos de dependência e 0 Security Hotspots novos.
-- PR #16 permanece aberta, Draft e não mesclada até revisão/aprovação explícita.
+- Naquele momento, a PR #16 ainda estava aberta em Draft. Posteriormente, foi revisada e mesclada; o estado final está registrado na seção 15.
 
 Execução: [GitHub Actions run 47547484889](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47547484889).  
 Análise: [SonarCloud — PR #16](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=16).
@@ -365,6 +368,46 @@ A referência usada para `shivammathur/setup-php` é o commit `eb7c497e18156a6bb
 
 Arquivos alterados pela PR: `.github/workflows/ci.yml` (sete referências do setup-php fixadas ao SHA) e `.github/dependabot.yml` (atualização semanal de GitHub Actions).
 
-**Situação:** tecnicamente validada; permanece aberta em Draft até autorização explícita para integração.
+**Situação naquele momento:** tecnicamente validada e ainda aberta em Draft. Posteriormente, a PR #15 foi mesclada; o resultado final está registrado na seção 15.
 Execução validada: [GitHub Actions run 47548077263](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47548077263).
 Análise: [SonarCloud — PR #15](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=15).
+
+
+## 15. Consolidação do estado atual — PRs #15, #16 e #14 — 05/12/2026
+
+Esta seção substitui os estados provisórios registrados nas seções anteriores quando houver diferença entre o retrato histórico e a situação atual no GitHub.
+
+### PR #16 — correções de qualidade
+
+- Estado atual: **merged** e fechada.
+- Commit de merge na `main`: `23d9dd579816c661bd142b6917b5aae99930bcdb`.
+- Correções integradas: remoção de `autofocus` em `login.php` e ajuste da condição shell em `tests/webroot-protection.sh` para `[[ ... ]]`.
+- Validação registrada: GitHub Actions 12/12 jobs aprovados e SonarCloud Quality Gate Passed.
+
+### PR #15 — segurança e Dependabot
+
+- Estado atual: **merged** e fechada.
+- Commit de merge na `main`: `4a96185e4f1f5ae2504f8e68c3246ff139c9cfa2`.
+- Integração: sete referências `shivammathur/setup-php` fixadas ao SHA completo verificado `eb7c497e18156a6bbabfef1d3a82760b9eda3962` e configuração semanal do Dependabot para GitHub Actions.
+- Validação registrada antes do merge: GitHub Actions 12/12 jobs, Dependabot configuration check e SonarCloud Quality Gate aprovados.
+- A referência `actions/checkout@v4` permaneceu sem alteração e deve ser avaliada separadamente, não sendo correto afirmar que todas as Actions já estão fixadas por SHA.
+
+### PR #14 — documentação do modelo
+
+- Estado atual: aberta, **Ready for Review**, ainda não mesclada.
+- Branch: `docs/modelo-validacao-sonar-playwright`.
+- Commit de sincronização com a `main`: `c0f999671369a99e37d8752fe832ba47ca70587c`.
+- Base atual da PR: `4a96185e4f1f5ae2504f8e68c3246ff139c9cfa2`; branch sem commits atrás da `main`.
+- GitHub Actions: execução [47548811503](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47548811503) concluída com sucesso; 12/12 jobs de CI aprovados.
+- Checks no commit da PR: 14/14 concluídos com sucesso, incluindo SonarCloud Code Analysis e Dependabot.
+- SonarCloud: Quality Gate Passed; 0 novos problemas, 0 problemas aceitos, 0 novos riscos de dependência e 0 Security Hotspots novos.
+- O indicador de 0,0% Coverage on New Code nessa PR documental não representa cobertura global do projeto nem comprova cobertura de testes automatizados.
+
+### Próximas ações confirmadas
+
+1. Concluir a revisão documental desta PR #14 e obter aprovação explícita antes de mesclar.
+2. Após a integração da documentação, preparar a Fase B em uma branch nova baseada na `main` atual para incorporar Playwright.
+3. Tratar a PR #1 antiga apenas como fonte de referência: ela permanece Draft e sua branch tem divergência histórica muito grande em relação à `main`; não mesclar nem copiar seu workflow inteiro.
+4. Manter como pendências de análise da Fase A as referências `actions/checkout@v4`, a validação de teclado dos `tabindex`, o hotspot do cookie `Secure`, os project keys/métodos de análise de cada projeto e a decisão sobre importação automática de novos repositórios.
+
+**Regra de atualização:** novos resultados devem ser acrescentados como registros datados ou refletidos nesta consolidação, sem apagar as evidências históricas que explicam por que cada decisão foi tomada.
