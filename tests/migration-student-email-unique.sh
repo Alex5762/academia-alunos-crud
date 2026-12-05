@@ -35,7 +35,7 @@ mysql_cli -e "INSERT INTO alunos (nome,telefone,email,plano,ativo) VALUES
 BASE_ID="$(db_value "SELECT id FROM alunos WHERE nome='E-mail base' ORDER BY id DESC LIMIT 1")"
 VARIANT_ID="$(db_value "SELECT id FROM alunos WHERE nome='E-mail variante' ORDER BY id DESC LIMIT 1")"
 CANDIDATE_ID="$(db_value "SELECT id FROM alunos WHERE nome='E-mail candidato' ORDER BY id DESC LIMIT 1")"
-[[ "$BASE_ID" =~ ^[0-9]+$ && "$VARIANT_ID" =~ ^[0-9]+$ && "$CANDIDATE_ID" =~ ^[0-9]+$ ] || exit 1
+[[ "$BASE_ID" =~ ^[0-9]+$ ]] && [[ "$VARIANT_ID" =~ ^[0-9]+$ ]] && [[ "$CANDIDATE_ID" =~ ^[0-9]+$ ]] || { echo "FALHA: IDs das fixtures inválidos." >&2; exit 1; }
 
 if mysql_cli < database/migrations/016_student_email_unique.sql >/dev/null 2>&1; then
   echo "FALHA: migration aceitou e-mails legados duplicados." >&2; exit 1
