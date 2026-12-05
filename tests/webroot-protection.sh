@@ -20,7 +20,7 @@ fail() {
 
 command -v docker >/dev/null 2>&1 || fail "Docker é necessário para testar as regras no Apache real."
 command -v curl >/dev/null 2>&1 || fail "curl é necessário para testar as respostas HTTP."
-test -f .git/config || fail "O teste espera o checkout Git completo para validar o bloqueio de .git."
+[ -f .git/config ] || fail "O teste espera o checkout Git completo para validar o bloqueio de .git."
 
 echo "Baixando Apache ${IMAGE}..."
 docker pull "$IMAGE"
