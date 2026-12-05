@@ -12,7 +12,7 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Limitação persistente de tentativas de login.
 - Auditoria append-only com encadeamento SHA-256.
 - CRUD original de alunos protegido por autenticação e permissões.
-- Gestão de alunos com status ativo/inativo, filtros por situação e pesquisa por nome, e-mail ou telefone.
+- Gestão de alunos com status ativo/inativo, filtros por situação e pesquisa por nome, e-mail ou telefone; cada e-mail pertence a um único aluno.
 - Inativação/reativação por POST com CSRF, RBAC, transação e auditoria; exclusão física aposentada (HTTP 410).
 - Catálogo de planos com rascunhos, ativação/inativação e preservação dos snapshots contratados.
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
@@ -40,14 +40,15 @@ PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
    `INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id) VALUES (NULL, 'evento_legado_baseline', 'sistema', NULL);`
 7. Execute `database/migrations/008_audit_integrity_chain.sql`.
 8. Execute `database/migrations/015_student_status_constraint.sql` (MySQL 8.0.16+ ou MariaDB 10.11).
-9. Inicialize e verifique a cadeia:
+9. Execute `database/migrations/016_student_email_unique.sql` para exigir e-mail exclusivo por aluno.
+10. Inicialize e verifique a cadeia:
    `php scripts/inicializar-integridade-auditoria.php`
-10. Provisione o primeiro Administrador:
+11. Provisione o primeiro Administrador:
    `php scripts/provisionar-usuario.php`
    Informe nome e e-mail quando solicitado e copie a senha temporária exibida. Ela será solicitada somente no primeiro login.
-11. Acesse `http://localhost/academia-alunos-crud/`.
+12. Acesse `http://localhost/academia-alunos-crud/`.
 
-A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como ativos. As migrations 005/006 criam catálogo, matrículas e revisão inicial dos vínculos legados; a 006 preserva o texto original de `alunos.plano` e não inventa matrículas, preços ou vigências. A migration 015 adiciona uma constraint CHECK que só aceita `0` ou `1`. Execute cada migration uma única vez, na ordem documentada, após backup e inspeção do banco.
+A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como ativos. As migrations 005/006 criam catálogo, matrículas e revisão inicial dos vínculos legados; a 006 preserva o texto original de `alunos.plano` e não inventa matrículas, preços ou vigências. A migration 015 adiciona uma constraint CHECK que só aceita `0` ou `1`. A migration 016 cria uma restrição UNIQUE em `alunos.email`; a consulta inicial lista colisões conforme a collation da coluna e o índice falha se houver duplicidades, sem apagar ou mesclar registros. Resolva os casos manualmente antes de repetir a migration. Execute cada migration uma única vez, na ordem documentada, após backup e inspeção do banco.
 
 ### Cuidados obrigatórios antes de liberar o sistema
 

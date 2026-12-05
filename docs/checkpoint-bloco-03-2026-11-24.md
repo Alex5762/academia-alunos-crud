@@ -322,3 +322,15 @@ A antiga PR #1 permanece Draft e não deve ser mesclada em massa.
 - Limitação documentada da cadeia de auditoria: o gate de trigger usa variável de sessão definida pelo cliente SQL; portanto, não é uma defesa absoluta contra credenciais privilegiadas do banco. Para esse cenário, seria necessário restringir privilégios da conta da aplicação e encapsular a escrita.
 - Pendências operacionais: inspeção visual em navegador/dispositivo; backup verificável do banco local; confirmação de InnoDB em `alunos`; aplicação controlada das migrations 005/006 somente depois de inspecionar o schema e o backup; smoke test dos fluxos de plano, matrícula, revisão e retificação.
 - Estado atual: PR #9 aberta, Draft, base `main`, sem merge. O inventário estático está consolidado; a integração permanece bloqueada até a validação visual/operacional e autorização explícita.
+
+
+### Remediação pós-homologação — 2026-12-04
+
+- Decisão de negócio confirmada: o e-mail deve ser único por aluno.
+- Branch isolada: `fix/student-email-uniqueness`, baseada no `main` em `d92bc4d0a0c593e5f884987a99c00e783523c790`.
+- Migration 016 criada com preflight e índice UNIQUE `uq_alunos_email`; nenhum registro é apagado, mesclado ou reescrito automaticamente quando há colisões.
+- `salvar.php` valida duplicidade no cadastro/edição, desconsidera o próprio aluno na edição e traduz a violação concorrente do índice em mensagem de validação.
+- Testes incluem duplicidade case-insensitive, preservação dos registros quando a migration encontra colisões, rejeição direta de INSERT/UPDATE duplicados, cadastro HTTP duplicado, edição mantendo o próprio e-mail e edição tentando assumir e-mail de outro aluno.
+- A migration 016 foi validada em MySQL 8.0 e MariaDB 10.11. Execução CI `47468197391`, HEAD `8a1e78cc059c11a4d2dec1543eacd856f9020089`: **12/12 jobs aprovados**.
+- Documentação de instalação e do Bloco 02 atualizada com a ordem da migration 016 e o procedimento para resolver colisões antigas.
+- PR #12 permanece aberta em Draft, base `main`. Nenhum merge foi realizado; nenhuma alteração foi feita no banco local/real. A integração aguarda revisão final e autorização explícita.
