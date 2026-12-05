@@ -35,6 +35,8 @@ for migration in \
 done
 
 bash tests/migration-student-status-constraint.sh
+echo "Aplicando migration 016 de unicidade do e-mail..."
+mysql_cmd < "${migration_dir}/016_student_email_unique.sql"
 
 echo "Criando alunos legados antes das migrations 005/006..."
 mysql_cmd <<'SQL'

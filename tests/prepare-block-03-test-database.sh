@@ -27,6 +27,7 @@ done
 mysql_cli "$DB_NAME" -e "INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id) VALUES (NULL, 'evento_legado_baseline', 'sistema', NULL)"
 mysql_cli < database/migrations/008_audit_integrity_chain.sql
 mysql_cli < database/migrations/015_student_status_constraint.sql
+mysql_cli < database/migrations/016_student_email_unique.sql
 php scripts/inicializar-integridade-auditoria.php
 
 echo "Ambiente descartável de testes do Bloco 03 preparado (sem migrations 005/006)."

@@ -59,6 +59,21 @@ if (
 
 if (!filter_var($dados['email'], FILTER_VALIDATE_EMAIL) || strlen($dados['email']) > 150) {
     $erros[] = 'Informe um e-mail válido com até 150 caracteres.';
+} else {
+    // A collation utf8mb4_unicode_ci torna a comparação insensível a caixa.
+    // Na edição, excluímos o próprio aluno da busca por duplicidade.
+    $sqlEmail = 'SELECT id FROM alunos WHERE email = :email';
+    $parametrosEmail = ['email' => $dados['email']];
+    if ($id !== null) {
+        $sqlEmail .= ' AND id <> :id';
+        $parametrosEmail['id'] = $id;
+    }
+    $sqlEmail .= ' LIMIT 1';
+    $consultaEmail = $pdo->prepare($sqlEmail);
+    $consultaEmail->execute($parametrosEmail);
+    if ($consultaEmail->fetchColumn() !== false) {
+        $erros[] = 'Este e-mail já está cadastrado para outro aluno.';
+    }
 }
 
 $planosPermitidos = ['Mensal', 'Trimestral', 'Semestral', 'Anual'];
@@ -108,6 +123,17 @@ try {
 } catch (Throwable $erro) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    $detalheErro = $erro instanceof PDOException
+        ? (string) ($erro->errorInfo[2] ?? $erro->getMessage())
+        : '';
+    $duplicidadeEmail = $erro instanceof PDOException
+        && (int) ($erro->errorInfo[1] ?? 0) === 1062
+        && str_contains($detalheErro, 'uq_alunos_email');
+    if ($duplicidadeEmail) {
+        $_SESSION['erros'] = ['Este e-mail já está cadastrado para outro aluno.'];
+        $_SESSION['dados'] = $dados;
+        redirecionar(urlCadastroAluno($id === null ? null : (int) $id, $contextoLista));
     }
     error_log($erro->getMessage());
     http_response_code(500);
