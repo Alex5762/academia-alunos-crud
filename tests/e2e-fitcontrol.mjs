@@ -1,9 +1,10 @@
 import { chromium, firefox, webkit } from "playwright";
 import { mkdir } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 
 const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:8080";
 const temporaryPassword = process.env.FITCONTROL_TEST_PASSWORD;
-const permanentPassword = "FitControl-E2E-Password-2026!";
+const permanentPassword = randomBytes(32).toString("hex");
 
 if (!temporaryPassword) {
   throw new Error("FITCONTROL_TEST_PASSWORD ausente: execute o provisionamento antes do E2E.");
