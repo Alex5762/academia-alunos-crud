@@ -322,3 +322,12 @@ A antiga PR #1 permanece Draft e não deve ser mesclada em massa.
 - Limitação documentada da cadeia de auditoria: o gate de trigger usa variável de sessão definida pelo cliente SQL; portanto, não é uma defesa absoluta contra credenciais privilegiadas do banco. Para esse cenário, seria necessário restringir privilégios da conta da aplicação e encapsular a escrita.
 - Pendências operacionais: inspeção visual em navegador/dispositivo; backup verificável do banco local; confirmação de InnoDB em `alunos`; aplicação controlada das migrations 005/006 somente depois de inspecionar o schema e o backup; smoke test dos fluxos de plano, matrícula, revisão e retificação.
 - Estado atual: PR #9 aberta, Draft, base `main`, sem merge. O inventário estático está consolidado; a integração permanece bloqueada até a validação visual/operacional e autorização explícita.
+
+
+### Remediação pós-homologação — 2026-12-04
+
+- Decisão de negócio confirmada: o e-mail deve ser único por aluno.
+- Branch isolada: `fix/student-email-uniqueness`, baseada no `main` em `d92bc4d0a0c593e5f884987a99c00e783523c790`.
+- Migration 016 com preflight e índice UNIQUE; validação prévia em `salvar.php`; tratamento específico da colisão concorrente; testes de migration e HTTP em andamento.
+- A migration não elimina, mescla ou reescreve alunos existentes. Havendo e-mails duplicados segundo a collation da coluna, a criação do índice falha e exige decisão manual.
+- PR #12 aberta em Draft. CI e revisão final pendentes; nenhuma alteração em `main` ou no banco local/real.
