@@ -309,3 +309,17 @@ O rating de manutenibilidade é calculado com base na relação entre esforço t
 
 Acesso direto à análise: [SonarQube Cloud — PR #16](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=16).
 
+
+
+### Evidência visual complementar — painel SonarCloud da PR #16
+
+Captura enviada em 05/12/2026:
+- O resumo mostra **0 New Lines of Code**.
+- O painel mostra **New Issues: —** e **Accepted issues: —** (sem contagens apresentadas).
+- A condição reprovada permanece **Maintainability Rating B**, exigência A.
+- Coverage não está disponível porque a análise atual é automática; o próprio painel orienta configurar análise baseada em CI para obter cobertura.
+- Duplications também aparece sem valor.
+
+A nota B não equivale, por si só, a um code smell novo identificado. A classificação de manutenibilidade é baseada no technical debt ratio, não apenas na contagem de New Issues. O painel atual não expõe a issue, regra ou linha responsável. Portanto, não atribuir a reprovação a `autofocus` ou ao teste shell sem evidência.
+
+**Próxima investigação:** abrir a condição **Maintainability Rating** no resumo da PR e consultar a visão de métricas/Issues filtrada por new code. Confirmar também por que o SonarCloud detectou zero linhas novas apesar das alterações listadas pelo GitHub. Não alterar código nem relaxar o Quality Gate até esclarecer a divergência.
