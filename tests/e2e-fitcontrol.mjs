@@ -65,45 +65,6 @@ for (const engine of engines) {
   try {
     // Acesso anônimo a rota protegida.
 
-    // A fixture legada é única no banco compartilhado: executá-la apenas no Chromium.
-    if (engine.slug === "chromium") {
-      await page.goto(baseUrl + "/revisoes-legado.php?filtro=pendentes", { waitUntil: "domcontentloaded" });
-      await page.getByRole("heading", { name: "Revisão de vínculos legados" }).waitFor({ timeout: 15000 });
-      const legacyRow = page.locator("tbody tr").filter({ hasText: "migration-legacy-b@example.test" });
-      ensure(await legacyRow.count() === 1, "Chromium: fixture legada pendente não apareceu exatamente uma vez.");
-      await legacyRow.getByRole("link", { name: "Analisar" }).click();
-      await page.getByRole("heading", { name: "Analisar vínculo legado" }).waitFor();
-      await page.locator('select[name="resultado"]').selectOption("VINCULO_CONFIRMADO");
-      await page.locator('input[name="fonte_referencia"]').fill("Contrato físico Playwright, pasta 2025");
-      await page.locator('textarea[name="observacoes"]').fill("Intervalo conferido na fixture legada automatizada.");
-      await page.locator('input[name="inicio_em"]').fill("2025-12-01T09:00");
-      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-01-01T09:00");
-      await page.getByRole("button", { name: "Registrar decisão auditada" }).click();
-      await page.getByRole("status").filter({
-        hasText: "Vínculo confirmado. O intervalo comprovado foi preservado no histórico.",
-      }).waitFor({ timeout: 15000 });
-
-      await page.getByRole("link", { name: "Retificar vigência comprovada" }).click();
-      await page.getByRole("heading", { name: "Retificar vigência legada" }).waitFor();
-      await page.locator('input[name="inicio_em"]').fill("2025-12-15T09:00:00");
-      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-03-01T09:00:00");
-      await page.locator('input[name="fonte_referencia"]').fill("Contrato digital Playwright, retificação 2025-12");
-      await page.locator('textarea[name="observacoes"]').fill("Correção de datas sustentada pela nova evidência automatizada.");
-      await page.getByRole("button", { name: "Registrar retificação auditada" }).click();
-      await page.getByRole("status").filter({
-        hasText: "Retificação registrada com sucesso.",
-      }).waitFor({ timeout: 15000 });
-      ensure(
-        await page.locator('input[name="inicio_em"]').inputValue() === "2025-12-15T09:00:00",
-        "Chromium: início retificado não permaneceu exibido na tela.",
-      );
-      ensure(
-        await page.locator('input[name="fim_exclusivo_em"]').inputValue() === "2026-03-01T09:00:00",
-        "Chromium: fim exclusivo retificado não permaneceu exibido na tela.",
-      );
-      console.log("Chromium: OK — decisão e retificação de vínculo legado.");
-    }
-
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Bem-vindo de volta" }).waitFor();
     ensure(new URL(page.url()).pathname.endsWith("/login.php"), engine.name + ": rota protegida não redirecionou.");
@@ -304,6 +265,52 @@ for (const engine of engines) {
     await page.keyboard.press("Home");
     const homeScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
     ensure(homeScroll === 0, engine.name + ": tecla Home não retornou a tabela ao início.");
+
+    // A fixture legada é única no banco compartilhado: executá-la apenas no Chromium.
+    if (engine.slug === "chromium") {
+      const legacyResponse = await page.goto(baseUrl + "/revisoes-legado.php?filtro=pendentes", { waitUntil: "domcontentloaded" });
+      const legacyHeading = page.getByRole("heading", { name: "Revisão de vínculos legados" });
+      if (!(await legacyHeading.isVisible().catch(() => false))) {
+        const pageText = await page.locator("body").innerText().catch(() => "<corpo indisponível>");
+        throw new Error(
+          "A revisão legada não abriu (HTTP " + (legacyResponse?.status() ?? "sem resposta") +
+          ", URL " + page.url() + "): " + pageText.slice(0, 1200),
+        );
+      }
+      const legacyRow = page.locator("tbody tr").filter({ hasText: "migration-legacy-b@example.test" });
+      ensure(await legacyRow.count() === 1, "Chromium: fixture legada pendente não apareceu exatamente uma vez.");
+      await legacyRow.getByRole("link", { name: "Analisar" }).click();
+      await page.getByRole("heading", { name: "Analisar vínculo legado" }).waitFor();
+      await page.locator('select[name="resultado"]').selectOption("VINCULO_CONFIRMADO");
+      await page.locator('input[name="fonte_referencia"]').fill("Contrato físico Playwright, pasta 2025");
+      await page.locator('textarea[name="observacoes"]').fill("Intervalo conferido na fixture legada automatizada.");
+      await page.locator('input[name="inicio_em"]').fill("2025-12-01T09:00");
+      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-01-01T09:00");
+      await page.getByRole("button", { name: "Registrar decisão auditada" }).click();
+      await page.getByRole("status").filter({
+        hasText: "Vínculo confirmado. O intervalo comprovado foi preservado no histórico.",
+      }).waitFor({ timeout: 15000 });
+
+      await page.getByRole("link", { name: "Retificar vigência comprovada" }).click();
+      await page.getByRole("heading", { name: "Retificar vigência legada" }).waitFor();
+      await page.locator('input[name="inicio_em"]').fill("2025-12-15T09:00:00");
+      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-03-01T09:00:00");
+      await page.locator('input[name="fonte_referencia"]').fill("Contrato digital Playwright, retificação 2025-12");
+      await page.locator('textarea[name="observacoes"]').fill("Correção de datas sustentada pela nova evidência automatizada.");
+      await page.getByRole("button", { name: "Registrar retificação auditada" }).click();
+      await page.getByRole("status").filter({
+        hasText: "Retificação registrada com sucesso.",
+      }).waitFor({ timeout: 15000 });
+      ensure(
+        await page.locator('input[name="inicio_em"]').inputValue() === "2025-12-15T09:00:00",
+        "Chromium: início retificado não permaneceu exibido na tela.",
+      );
+      ensure(
+        await page.locator('input[name="fim_exclusivo_em"]').inputValue() === "2026-03-01T09:00:00",
+        "Chromium: fim exclusivo retificado não permaneceu exibido na tela.",
+      );
+      console.log("Chromium: OK — decisão e retificação de vínculo legado.");
+    }
 
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
