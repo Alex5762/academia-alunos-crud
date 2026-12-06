@@ -1,11 +1,12 @@
 <?php
+use FitControl\Security\RequestSecurityContext;
 // Sessão segura compartilhada pelas páginas do FitControl.
 require_once __DIR__ . '/src/Security/RequestSecurityContext.php';
 
 // TRUSTED_PROXY_IPS deve listar somente os IPs exatos dos proxies que se conectam
 // diretamente ao PHP. Nunca confie em X-Forwarded-Proto de qualquer origem.
 $proxiesConfiaveis = getenv('TRUSTED_PROXY_IPS');
-$requisicaoHttps = \\FitControl\\Security\\RequestSecurityContext::isHttps(
+$requisicaoHttps = RequestSecurityContext::isHttps(
     $_SERVER,
     $proxiesConfiaveis === false ? null : $proxiesConfiaveis
 );
