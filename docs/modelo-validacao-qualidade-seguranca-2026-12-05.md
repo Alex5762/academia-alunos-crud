@@ -493,7 +493,7 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 - Estado registrado: aberta em Draft; **não mesclada**.
 - Branch: `fix/security-session-cookie-trusted-proxy`.
 - Commit com a implementação e os testes de segurança: `9a25334b0d1e54b23ceeefc294003618785ee83d`.
-- HEAD documental atual da PR: `e6a781a4d8ecdce29518044be8781663e7b3273c`.
+- HEAD registrado naquela atualização: `e6a781a4d8ecdce29518044be8781663e7b3273c` (referência histórica, posteriormente supersedida pela seção 19).
 - Implementação: o HTTPS direto continua reconhecido pelo servidor; `X-Forwarded-Proto` só é considerado quando o endereço `REMOTE_ADDR` corresponde exatamente a um IP listado em `TRUSTED_PROXY_IPS`. Cabeçalhos ambíguos e origens não confiáveis são rejeitados.
 - Compatibilidade: XAMPP local em HTTP não precisa definir `TRUSTED_PROXY_IPS`; em produção atrás de proxy, a lista de IPs deve ser configurada explicitamente e o proxy precisa sobrescrever o cabeçalho encaminhado.
 - CI Foundation: **12/12 jobs aprovados** na última rodada, após a atualização documental ([run 1978](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677999435)).
@@ -538,3 +538,26 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 - Antes de produção, ainda confirmar o `REMOTE_ADDR` real, configurar apenas os IPs exatos em `TRUSTED_PROXY_IPS`, restringir o acesso direto à origem e conferir o cookie `Secure` em HTTPS real.
 
 **Decisão:** implementação e validações automatizadas aprovadas; manter Draft até a revisão individual do issue histórico e a decisão explícita de merge. A validação HTTPS operacional permanece pendente de um ambiente real.
+
+
+## 19. Revalidação da PR #21 no HEAD documental — 06/12/2026
+
+**HEAD validado:** `ac8952e895bcf22103791cca0a8aeb975512c36c`  
+**Base:** `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+
+Após o commit documental posterior à correção de `php:S2092`, os workflows foram executados novamente no HEAD acima:
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#47688055729](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47688055729).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#47688055684](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47688055684).
+- SonarCloud: **Quality Gate Passed**, 0 novos issues, 0 accepted issues, 0 novos riscos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- GitHub: **14/14 checks concluídos com sucesso** no SHA `ac8952e895bcf22103791cca0a8aeb975512c36c`.
+
+O valor de `0.0% Coverage on New Code` nesta análise não comprova cobertura global nem substitui um relatório de cobertura importado. A análise também não encerra automaticamente a issue histórica `php:S2092`.
+
+### Situação após a revalidação
+
+- PR #21 permanece aberta em Draft e sem merge.
+- A branch continua baseada na `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+- A implementação e os testes automatizados passaram no HEAD mais recente.
+- Permanecem pendentes a revisão individual da issue histórica `php:S2092` no painel SonarCloud e a confirmação operacional do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` em infraestrutura HTTPS real.
+- Não alterar a proteção da branch nem integrar a PR sem revisão e autorização explícitas.
