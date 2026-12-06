@@ -565,5 +565,6 @@ if ($estruturaDisponivel) {
 
     <footer class="settings-footer">FitControl · Revisão de vínculos legados</footer>
 </main>
+<script src="table-scroll.js" defer></script>
 </body>
 </html>
