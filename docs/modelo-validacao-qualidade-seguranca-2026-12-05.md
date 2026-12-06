@@ -561,3 +561,42 @@ O valor de `0.0% Coverage on New Code` nesta análise não comprova cobertura gl
 - A implementação e os testes automatizados passaram no HEAD mais recente.
 - Permanecem pendentes a revisão individual da issue histórica `php:S2092` no painel SonarCloud e a confirmação operacional do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` em infraestrutura HTTPS real.
 - Não alterar a proteção da branch nem integrar a PR sem revisão e autorização explícitas.
+
+
+## 20. Revisão final do diff e evidência do SonarCloud — 06/12/2026
+
+### Estado da branch e revisão de escopo
+
+- PR #21 continua aberta em Draft, sem merge.
+- Branch: `fix/security-session-cookie-trusted-proxy`.
+- HEAD antes deste registro: `ca8d4d85fc873dec9c21a295cea7242fb840805d`.
+- Base: `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+- Comparação GitHub: **12 commits à frente, 0 atrás**, com merge base igual à `main`; nenhum conflito reportado.
+- Os seis arquivos alterados permanecem dentro do escopo: workflow CI, README, este documento, `funcoes.php`, classe `RequestSecurityContext` e teste `request-security-context.php`.
+- Revisão do diff: a detecção aceita HTTPS direto do servidor; só aceita `X-Forwarded-Proto: https` quando `REMOTE_ADDR` corresponde exatamente a um IP válido configurado em `TRUSTED_PROXY_IPS`; valores ambíguos e origens não confiáveis são rejeitados. A sessão conserva `HttpOnly` e `SameSite=Lax`, e o flag `Secure` acompanha o contexto HTTPS. Não foi identificado desvio de escopo na revisão dos seis arquivos.
+
+### SonarCloud — conferência visual da branch
+
+Captura fornecida pelo responsável em 06/12/2026, com a branch da PR #21 selecionada e filtros `Status: Open` e `Status: Confirmed` aplicados:
+
+- A página exibiu **All issues: 0** e a mensagem **No Issues**.
+- Portanto, não há issues abertas ou confirmadas exibidas na análise dessa branch, incluindo o apontamento de cookie `Secure` que aparecia na análise da `main`.
+- A captura anterior da `main` ainda mostrava o issue em `funcoes.php`. Isso é consistente com a implementação corrigida ainda estar somente na PR #21.
+- Esta evidência comprova a ausência de issues nos estados filtrados na branch; não deve ser confundida com a remoção do histórico da análise da `main`, nem com homologação em infraestrutura HTTPS real.
+
+### Revalidação no HEAD `ca8d4d8`
+
+Depois do registro documental anterior, o commit `ca8d4d85fc873dec9c21a295cea7242fb840805d` recebeu nova validação:
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#47689160951](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47689160951).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#47689160939](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47689160939).
+- SonarCloud: check de análise concluído com sucesso; Quality Gate Passed.
+- GitHub: **14/14 checks concluídos com sucesso** nesse HEAD.
+
+### Pendências reais antes de produção
+
+1. Em ambiente HTTPS real, confirmar o atributo `Secure` no cabeçalho `Set-Cookie` e o valor efetivo de `REMOTE_ADDR`.
+2. Configurar `TRUSTED_PROXY_IPS` apenas com os endereços exatos dos proxies que se conectam diretamente ao PHP; garantir que o proxy sobrescreva `X-Forwarded-Proto` e restringir o acesso direto à origem.
+3. Executar smoke test funcional no ambiente de implantação, sem usar dados reais em testes automatizados.
+
+**Conclusão desta revisão:** escopo do diff revisado, branch sincronizada com a base e validações automatizadas aprovadas. A PR pode seguir para revisão humana/decisão de integração, mas ainda não representa homologação de produção. Manter sem merge até autorização explícita.
