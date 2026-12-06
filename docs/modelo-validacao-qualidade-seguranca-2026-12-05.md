@@ -600,3 +600,63 @@ Depois do registro documental anterior, o commit `ca8d4d85fc873dec9c21a295cea724
 3. Executar smoke test funcional no ambiente de implantação, sem usar dados reais em testes automatizados.
 
 **Conclusão desta revisão:** escopo do diff revisado, branch sincronizada com a base e validações automatizadas aprovadas. A PR pode seguir para revisão humana/decisão de integração, mas ainda não representa homologação de produção. Manter sem merge até autorização explícita.
+
+
+## 21. Consolidação do roadmap após PR #21 pronta para revisão — 06/12/2026
+
+Esta seção é o estado de referência mais recente para a sequência das Fases A–E. As listas das seções anteriores preservam o planejamento e os registros históricos da época; quando houver divergência de status, esta consolidação prevalece.
+
+### Estado das PRs e da linha principal
+
+- PR #17 — atualização de `actions/checkout`: merged na `main`.
+- PR #18 — automação E2E com Playwright: merged na `main`.
+- PR #20 — acessibilidade das regiões de rolagem e operação por teclado: merged na `main`.
+- PR #21 — confiança em proxy HTTPS e cookie de sessão: **Ready for review**, aberta, ainda não mesclada.
+- `main` permanece em `142432a714485b0a42709794f6863dca3fa1f84b`; a branch da PR #21 está 13 commits à frente e 0 atrás.
+- HEAD da PR #21: `bf6378b8d22e7ba6086879ae2fd43b6cec68ecff`; 14/14 checks aprovados (12 CI Foundation, Playwright Chromium/Firefox/WebKit e SonarCloud Quality Gate).
+
+### Fase A — linha de base de qualidade e segurança
+
+| Item | Estado atual |
+|---|---|
+| Fixar `shivammathur/setup-php` por SHA e configurar Dependabot | Concluído e integrado pela PR #15 |
+| Corrigir referências de `actions/checkout` | Concluído e integrado pela PR #17 |
+| Corrigir o uso de `autofocus` e o teste shell | Concluído e integrado pela PR #16 |
+| Validar acessibilidade/teclado nos contêineres com rolagem | Concluído e integrado pela PR #20 |
+| Corrigir detecção HTTPS, cookie `Secure` e confiança explícita em proxy | Implementado e validado na PR #21; aguarda integração |
+| Confirmar project keys e método de análise nos três projetos SonarCloud | Pendente de conferência no painel; não presumir o método ativo |
+| Confirmar se “Automatically import new GitHub repositories” deve permanecer habilitado | Pendente de decisão no painel |
+| Registrar linha de base do Quality Gate dos três projetos e observar ciclos estáveis | Parcial: FitControl tem check SonarCloud aprovando a PR #21; os demais projetos precisam de conferência individual |
+| Homologar cookie `Secure`, `REMOTE_ADDR` e `TRUSTED_PROXY_IPS` em HTTPS real | Pendente de ambiente de implantação |
+
+**Leitura da Fase A:** as correções de código e automação estão praticamente consolidadas; o fechamento depende da integração autorizada da PR #21 e das decisões/configurações SonarCloud ainda não verificadas. A homologação HTTPS real permanece uma etapa operacional pré-produção, não algo que CI simulado possa comprovar.
+
+### Fase B — Playwright no FitControl
+
+**Concluída e integrada pela PR #18.** O workflow dedicado executa cenários E2E em Chromium, Firefox e WebKit; não reabrir a antiga PR #1 nem copiar seu workflow amplo.
+
+### Fase C — SonarQube Cloud no FitControl
+
+- A integração do aplicativo SonarCloud já publica o check `SonarCloud Code Analysis` nas PRs do FitControl; a PR #21 recebeu Quality Gate Passed.
+- Não adicionar SonarScanner ao YAML nem trocar método de análise antes de conferir `Administration → Analysis Method`. Análise automática e CI-based não devem ser duplicadas no mesmo projeto.
+- Project key observado na URL da análise do FitControl: `Alex5762_academia-alunos-crud`. Confirmar no painel organização, chave e método efetivo antes de registrar a configuração como definitivamente auditada.
+- A cobertura não está comprovada: `0.0% Coverage on New Code` no check documental não equivale a cobertura global. Só configurar importação quando houver relatório de cobertura real.
+- A decisão sobre a importação automática de novos repositórios continua pendente.
+
+### Fase D — replicação nos outros projetos
+
+**Não iniciada.** Próxima atividade após estabilizar a implementação do padrão no FitControl: auditar individualmente Checkin Offline (incluindo PL/SQL) e Cidadão RAG (incluindo métricas de retrieval/groundedness). Não copiar workflows indiscriminadamente.
+
+### Fase E — gates obrigatórios
+
+**Não iniciada.** Observar múltiplos ciclos reais e revisar falsos positivos antes de tornar CI, E2E ou Quality Gate obrigatórios na proteção da branch.
+
+### Próxima sequência de trabalho
+
+1. Aguardar a decisão explícita de integração da PR #21; Ready for review não é autorização de merge.
+2. Conferir no painel SonarCloud os project keys, o método de análise ativo e a opção de importação automática. Registrar a decisão do responsável.
+3. Depois da integração autorizada, confirmar a análise da `main` e que o issue de cookie não reaparece.
+4. Validar HTTPS operacional em ambiente real antes de produção.
+5. Avançar para a Fase D com auditoria independente do Checkin Offline e do Cidadão RAG.
+
+**Limites de autorização:** esta consolidação não autoriza merge, mudança de proteção de branch, alteração de segredos, execução de migrations em banco persistente ou implantação em produção.
