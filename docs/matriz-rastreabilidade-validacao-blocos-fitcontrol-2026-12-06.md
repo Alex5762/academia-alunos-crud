@@ -101,7 +101,7 @@
 ### Lacunas específicas identificadas
 
 1. `tests/e2e-fitcontrol.mjs` não navega pelas telas de planos, matrículas, revisão ou retificação. Portanto, há E2E de navegador para os blocos 01/02, mas não para as telas do Bloco 03.
-2. A integração HTTP positiva de catálogo, contratação e cancelamento está presente. Para a decisão de revisão e retificação de legado, a CI possui testes de domínio/persistência e verifica negações de RBAC do Operador; ainda é necessário confirmar a cobertura HTTP positiva do fluxo administrativo de decisão/retificação.
+2. A integração HTTP positiva de catálogo, contratação e cancelamento está presente. **A inspeção direta de `tests/foundation-http.sh` confirmou que o fluxo HTTP positivo de decisão/retificação de legado não está coberto atualmente**: o Administrador abre a fila de revisão, e o Operador recebe negações 403, mas o script não envia uma decisão administrativa válida nem uma retificação válida. A lógica positiva está coberta em nível de serviço/persistência por `tests/database-legacy-review-decision.php` e `tests/database-legacy-enrollment-rectification.php`, incluindo estado da revisão, matrícula LEGADO, intervalos, eventos especializados e auditoria.
 3. A inspeção visual e o smoke test dessas telas em ambiente local/XAMPP permanecem pendentes.
 
 ### Próxima validação recomendada do bloco
@@ -152,3 +152,14 @@ O FitControl só pode ser declarado concluído após:
 5. Registrar smoke tests, pendências aceitas e aceite final.
 
 Nenhuma entrega do Checkin Offline, Cidadão RAG ou outro repositório é pré-requisito para encerrar o FitControl.
+
+
+### Esclarecimento após inspeção dos testes de legado (06/12/2026)
+
+A inspeção direta dos scripts confirma a diferença entre camadas:
+- **Positivo no domínio/banco:** decisão de revisão e retificação têm testes de serviço/persistência, incluindo idempotência, histórico e auditoria.
+- **Positivo por HTTP:** não localizado em `tests/foundation-http.sh`; o script testa a abertura da fila para Administrador e as negações 403 para Operador, mas não executa os formulários/POSTs positivos de decisão e retificação para um perfil autorizado.
+- **Concorrência:** os testes `tests/database-legacy-rectification-decision-concurrency.php` e `tests/database-legacy-review-rectification-concurrency.php` verificam disputas entre decisão e retificação no nível de serviço/banco.
+- **Navegador:** `tests/e2e-fitcontrol.mjs` não navega pelos fluxos do Bloco 03.
+
+**Lacuna confirmada:** adicionar teste HTTP positivo de decisão e retificação de legado e E2E de navegador dos fluxos do Bloco 03 antes do aceite integral do bloco.
