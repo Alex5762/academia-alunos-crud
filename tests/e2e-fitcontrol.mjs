@@ -204,8 +204,15 @@ for (const engine of engines) {
     const endScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
     ensure(endScroll >= horizontalScroll, engine.name + ": tecla End não avançou a rolagem horizontal.");
 
+    await page.keyboard.press("Home");
+    const homeScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
+    ensure(homeScroll === 0, engine.name + ": tecla Home não retornou a tabela ao início.");
+
+    await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
+
     ensure(pageErrors.length === 0, engine.name + ": erros JavaScript: " + pageErrors.join(" | "));
-    console.log(engine.name + ": OK — autenticação, CRUD, pesquisa, status e responsividade.");
+    console.log(engine.name + ": OK — autenticação, CRUD, pesquisa, status, responsividade e teclado.");
     await logout(page, engine.name);
   } catch (error) {
     await mkdir("test-results", { recursive: true });
