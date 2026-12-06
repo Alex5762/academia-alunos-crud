@@ -613,5 +613,6 @@ function classeSituacaoPlano(string $situacao): string {
 
     <footer class="settings-footer">FitControl · Catálogo de planos</footer>
 </main>
+<script src="table-scroll.js" defer></script>
 </body>
 </html>
