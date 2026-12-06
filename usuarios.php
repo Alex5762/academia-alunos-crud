@@ -170,5 +170,6 @@ foreach ($usuarios as $conta) {
         Não é permitido desativar a própria conta, alterar o próprio perfil nem remover o último administrador ativo.
     </p>
 </main>
+<script src="table-scroll.js" defer></script>
 </body>
 </html>
