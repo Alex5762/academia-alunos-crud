@@ -200,6 +200,10 @@ for (const engine of engines) {
     const horizontalScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
     ensure(horizontalScroll > scrollMetrics.scrollLeft, engine.name + ": seta direita não rolou a tabela horizontalmente.");
 
+    await page.keyboard.press("End");
+    const endScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
+    ensure(endScroll >= horizontalScroll, engine.name + ": tecla End não avançou a rolagem horizontal.");
+
     ensure(pageErrors.length === 0, engine.name + ": erros JavaScript: " + pageErrors.join(" | "));
     console.log(engine.name + ": OK — autenticação, CRUD, pesquisa, status e responsividade.");
     await logout(page, engine.name);
