@@ -51,14 +51,14 @@ jobs:
       - name: Install MySQL client
         run: sudo apt-get update && sudo apt-get install --yes default-mysql-client
 
-      - name: Prepare isolated database
+      - name: Prepare isolated database with Block 03 migrations and legacy fixtures
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
           DB_NAME: academia_alunos
           DB_USER: root
           DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
-        run: bash tests/prepare-foundation-database.sh
+        run: bash tests/migration-block-03.sh
 
       - name: Provision disposable administrator
         env:

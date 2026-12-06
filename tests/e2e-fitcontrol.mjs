@@ -64,6 +64,7 @@ for (const engine of engines) {
 
   try {
     // Acesso anônimo a rota protegida.
+
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Bem-vindo de volta" }).waitFor();
     ensure(new URL(page.url()).pathname.endsWith("/login.php"), engine.name + ": rota protegida não redirecionou.");
@@ -152,6 +153,67 @@ for (const engine of engines) {
     row = page.locator("tbody tr").filter({ hasText: studentEmail });
     ensure(await row.count() === 1, engine.name + ": aluno reativado não voltou à lista de ativos.");
 
+
+    // Bloco 03 — criar e ativar plano pela interface.
+    const planName = "Plano Playwright " + engine.slug;
+    await page.goto(baseUrl + "/planos.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Planos", exact: true }).waitFor({ timeout: 15000 });
+    const planForm = page.locator("form.plan-form");
+    await planForm.locator('input[name="nome"]').fill(planName);
+    await planForm.locator('input[name="descricao"]').fill("Fixture E2E descartável do Bloco 03");
+    await planForm.locator('input[name="duracao_valor"]').fill("1");
+    await planForm.locator('select[name="duracao_unidade"]').selectOption("MES");
+    await planForm.locator('input[name="valor_atual"]').fill("149,90");
+    await planForm.getByRole("button", { name: "Salvar rascunho" }).click();
+    await page.getByRole("status").filter({ hasText: "Rascunho de plano criado com sucesso." }).waitFor();
+
+    let planRow = page.locator("tbody tr").filter({ hasText: planName });
+    ensure(await planRow.count() === 1, engine.name + ": plano criado não apareceu exatamente uma vez.");
+    await planRow.getByRole("button", { name: "Ativar" }).click();
+    await page.getByRole("status").filter({
+      hasText: "Plano ativado e disponível para novas matrículas.",
+    }).waitFor();
+    planRow = page.locator("tbody tr").filter({ hasText: planName });
+    await planRow.getByText("Ativo", { exact: true }).waitFor();
+
+    // Bloco 03 — contratar e cancelar a matrícula pela interface.
+    await page.goto(baseUrl + "/planos.php?nova_matricula=1", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Nova matrícula" }).waitFor({ timeout: 15000 });
+    const studentOption = page.locator("#matricula-aluno option").filter({ hasText: editedName });
+    ensure(await studentOption.count() === 1, engine.name + ": aluno ativo não apareceu no seletor de matrícula.");
+    const enrollmentStudentId = await studentOption.getAttribute("value");
+    ensure(Boolean(enrollmentStudentId), engine.name + ": opção do aluno não possui identificador.");
+    await page.locator("#matricula-aluno").selectOption(enrollmentStudentId);
+
+    const planOption = page.locator("#matricula-plano option").filter({ hasText: planName });
+    ensure(await planOption.count() === 1, engine.name + ": plano ativo não apareceu no seletor de matrícula.");
+    const enrollmentPlanId = await planOption.getAttribute("value");
+    ensure(Boolean(enrollmentPlanId), engine.name + ": opção do plano não possui identificador.");
+    await page.locator("#matricula-plano").selectOption(enrollmentPlanId);
+
+    const minimumStartDate = await page.locator("#matricula-data-inicio").getAttribute("min");
+    ensure(Boolean(minimumStartDate), engine.name + ": data mínima da matrícula não foi informada.");
+    const [minimumYear, minimumMonth, minimumDay] = minimumStartDate.split("-").map(Number);
+    const futureStartDate = new Date(Date.UTC(minimumYear, minimumMonth - 1, minimumDay + 1))
+      .toISOString().slice(0, 10);
+    await page.locator("#matricula-data-inicio").fill(futureStartDate);
+    await page.locator("#matricula-hora-inicio").fill("09:00");
+    await page.getByRole("button", { name: "Confirmar matrícula" }).click();
+    await page.getByRole("heading", { name: editedName, exact: true }).waitFor({ timeout: 15000 });
+    await page.getByRole("status").filter({ hasText: "Matrícula #" }).waitFor();
+    const cancellationForm = page.locator("form.enrollment-cancel-form");
+    ensure(await cancellationForm.count() === 1, engine.name + ": formulário da matrícula agendada não apareceu.");
+    await cancellationForm.locator('input[name="motivo_cancelamento"]').fill("Cancelamento E2E do Bloco 03");
+    await cancellationForm.getByRole("button", { name: "Cancelar matrícula" }).click();
+    await page.getByRole("status").filter({
+      hasText: "Matrícula cancelada com sucesso. O histórico original foi preservado.",
+    }).waitFor();
+    await page.getByText(/Cancelada em/).waitFor();
+
+    // Retornar à listagem antes dos cenários de responsividade da tabela de alunos.
+    await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
+
     // Responsive table behavior.
     await page.setViewportSize({ width: 390, height: 844 });
     await assertNoGlobalOverflow(page, engine.name, "mobile 390px");
@@ -208,6 +270,47 @@ for (const engine of engines) {
     const homeScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
     ensure(homeScroll === 0, engine.name + ": tecla Home não retornou a tabela ao início.");
 
+    // A fixture legada é única no banco compartilhado: executá-la apenas no Chromium.
+    if (engine.slug === "chromium") {
+      const legacyResponse = await page.goto(baseUrl + "/revisoes-legado.php?filtro=pendentes", { waitUntil: "domcontentloaded" });
+      const legacyHeading = page.getByRole("heading", { name: "Revisão de vínculos legados" });
+      if (!(await legacyHeading.isVisible().catch(() => false))) {
+        const pageText = await page.locator("body").innerText().catch(() => "<corpo indisponível>");
+        throw new Error(
+          "A revisão legada não abriu (HTTP " + (legacyResponse?.status() ?? "sem resposta") +
+          ", URL " + page.url() + "): " + pageText.slice(0, 1200),
+        );
+      }
+      const legacyRow = page.locator("tbody tr").filter({ hasText: "migration-legacy-b@example.test" });
+      ensure(await legacyRow.count() === 1, "Chromium: fixture legada pendente não apareceu exatamente uma vez.");
+      await legacyRow.getByRole("link", { name: "Analisar" }).click();
+      await page.getByRole("heading", { name: "Analisar vínculo legado" }).waitFor();
+      await page.locator('select[name="resultado"]').selectOption("VINCULO_CONFIRMADO");
+      await page.locator('input[name="fonte_referencia"]').fill("Contrato físico Playwright, pasta 2025");
+      await page.locator('textarea[name="observacoes"]').fill("Intervalo conferido na fixture legada automatizada.");
+      await page.locator('input[name="inicio_em"]').fill("2025-12-01T09:00");
+      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-01-01T09:00");
+      await page.getByRole("button", { name: "Registrar decisão auditada" }).click();
+      await page.getByRole("status").filter({
+        hasText: "Vínculo confirmado. O intervalo comprovado foi preservado no histórico.",
+      }).waitFor({ timeout: 15000 });
+
+      await page.getByRole("link", { name: "Retificar vigência comprovada" }).click();
+      await page.getByRole("heading", { name: "Retificar vigência legada" }).waitFor();
+      await page.locator('input[name="inicio_em"]').fill("2025-12-15T09:00:00");
+      await page.locator('input[name="fim_exclusivo_em"]').fill("2026-03-01T09:00:00");
+      await page.locator('input[name="fonte_referencia"]').fill("Contrato digital Playwright, retificação 2025-12");
+      await page.locator('textarea[name="observacoes"]').fill("Correção de datas sustentada pela nova evidência automatizada.");
+      await page.getByRole("button", { name: "Registrar retificação auditada" }).click();
+      await page.getByRole("status").filter({
+        hasText: "Retificação registrada com sucesso.",
+      }).waitFor({ timeout: 15000 });
+      const currentPeriod = page.locator(".legacy-rectification-current-period");
+      await currentPeriod.getByText("15/12/2025 09:00:00", { exact: true }).waitFor();
+      await currentPeriod.getByText("01/03/2026 09:00:00", { exact: true }).waitFor();
+      console.log("Chromium: OK — decisão e retificação de vínculo legado.");
+    }
+
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
 
@@ -224,4 +327,4 @@ for (const engine of engines) {
   }
 }
 
-console.log("Playwright E2E aprovado em Chromium, Firefox e WebKit.");
+console.log("Playwright E2E aprovado em Chromium, Firefox e WebKit; Bloco 03 inclui catálogo, matrícula e cancelamento nos três engines e revisão/retificação legada no Chromium.");
