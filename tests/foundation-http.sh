@@ -436,7 +436,7 @@ ANON_DETAILS_CODE="$(curl -sS -o "$TMP_DIR/anon-student-details.html" -w '%{http
 LEGACY_DELETE_CODE="$(curl -sS -o "$TMP_DIR/legacy-delete.html" -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/excluir.php?id=$STUDENT_ID")"
 [[ "$LEGACY_DELETE_CODE" == "410" ]] || fail "Exclusão física deveria permanecer aposentada; recebeu $LEGACY_DELETE_CODE."
 
-if [[ "\${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
+if [[ "${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     echo "Bloco 03 HTTP - validando catálogo, contratação, cancelamento e revisão..."
 
     ANON_PLANS_CODE="$(curl -sS -o "$TMP_DIR/anon-plans.html" -w '%{http_code}' "$BASE_URL/planos.php")"
