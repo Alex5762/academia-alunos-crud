@@ -492,11 +492,12 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 - PR: [#21 — security: trust HTTPS forwarded headers only from configured proxies](https://github.com/Alex5762/academia-alunos-crud/pull/21).
 - Estado registrado: aberta em Draft; **não mesclada**.
 - Branch: `fix/security-session-cookie-trusted-proxy`.
-- Commit validado: `9a25334b0d1e54b23ceeefc294003618785ee83d`.
+- Commit com a implementação e os testes de segurança: `9a25334b0d1e54b23ceeefc294003618785ee83d`.
+- HEAD documental atual da PR: `e6a781a4d8ecdce29518044be8781663e7b3273c`.
 - Implementação: o HTTPS direto continua reconhecido pelo servidor; `X-Forwarded-Proto` só é considerado quando o endereço `REMOTE_ADDR` corresponde exatamente a um IP listado em `TRUSTED_PROXY_IPS`. Cabeçalhos ambíguos e origens não confiáveis são rejeitados.
 - Compatibilidade: XAMPP local em HTTP não precisa definir `TRUSTED_PROXY_IPS`; em produção atrás de proxy, a lista de IPs deve ser configurada explicitamente e o proxy precisa sobrescrever o cabeçalho encaminhado.
-- CI Foundation: **12/12 jobs aprovados** ([run 1977](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677631071)).
-- Playwright: Chromium, Firefox e WebKit aprovados ([run 22](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677631012)).
+- CI Foundation: **12/12 jobs aprovados** na última rodada, após a atualização documental ([run 1978](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677999435)).
+- Playwright: Chromium, Firefox e WebKit aprovados na última rodada ([run 23](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677999455)).
 - SonarCloud: Quality Gate Passed, 0 novos issues, 0 novos riscos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
 - A primeira execução de CI na PR encontrou uma referência de namespace gravada com barras duplicadas em `funcoes.php`; o lint identificou o erro, a chamada foi corrigida e a execução subsequente passou. O erro não foi integrado à `main`.
 
