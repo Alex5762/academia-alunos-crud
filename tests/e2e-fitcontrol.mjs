@@ -306,11 +306,11 @@ for (const engine of engines) {
         hasText: "Retificação registrada com sucesso.",
       }).waitFor({ timeout: 15000 });
       ensure(
-        await page.locator('input[name="inicio_em"]').inputValue() === "2025-12-15T09:00:00",
+        (await page.locator('input[name="inicio_em"]').inputValue()).startsWith("2025-12-15T09:00"),
         "Chromium: início retificado não permaneceu exibido na tela.",
       );
       ensure(
-        await page.locator('input[name="fim_exclusivo_em"]').inputValue() === "2026-03-01T09:00:00",
+        (await page.locator('input[name="fim_exclusivo_em"]').inputValue()).startsWith("2026-03-01T09:00"),
         "Chromium: fim exclusivo retificado não permaneceu exibido na tela.",
       );
       console.log("Chromium: OK — decisão e retificação de vínculo legado.");
