@@ -210,6 +210,10 @@ for (const engine of engines) {
     }).waitFor();
     await page.getByText(/Cancelada em/).waitFor();
 
+    // Retornar à listagem antes dos cenários de responsividade da tabela de alunos.
+    await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
+
     // Responsive table behavior.
     await page.setViewportSize({ width: 390, height: 844 });
     await assertNoGlobalOverflow(page, engine.name, "mobile 390px");
