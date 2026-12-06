@@ -639,7 +639,9 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 
 - A integração do aplicativo SonarCloud já publica o check `SonarCloud Code Analysis` nas PRs do FitControl; a PR #21 recebeu Quality Gate Passed.
 - Não adicionar SonarScanner ao YAML nem trocar método de análise antes de conferir `Administration → Analysis Method`. Análise automática e CI-based não devem ser duplicadas no mesmo projeto.
-- Project key observado na URL da análise do FitControl: `Alex5762_academia-alunos-crud`. Confirmar no painel organização, chave e método efetivo antes de registrar a configuração como definitivamente auditada.
+- Project key confirmado na tela **Project Information**: `Alex5762_academia-alunos-crud`.
+- Organization key confirmada na mesma tela: `alex5762`.
+- O método da última análise ainda precisa ser registrado. A página **Project Information** também mostra esse campo mais abaixo; a captura inicial enviada confirma as chaves, mas não mostra o método.
 - A cobertura não está comprovada: `0.0% Coverage on New Code` no check documental não equivale a cobertura global. Só configurar importação quando houver relatório de cobertura real.
 - A decisão sobre a importação automática de novos repositórios continua pendente.
 
@@ -660,3 +662,11 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 5. Avançar para a Fase D com auditoria independente do Checkin Offline e do Cidadão RAG.
 
 **Limites de autorização:** esta consolidação não autoriza merge, mudança de proteção de branch, alteração de segredos, execução de migrations em banco persistente ou implantação em produção.
+
+
+### Evidência visual — identificação do projeto FitControl (06/12/2026)
+
+Captura fornecida pelo responsável na página **Project Information** do SonarQube Cloud:
+- Project key: `Alex5762_academia-alunos-crud`.
+- Organization key: `alex5762`.
+- Método da última análise: ainda não visível na captura; deve ser lido mais abaixo na mesma página.
