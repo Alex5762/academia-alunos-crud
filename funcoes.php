@@ -1,8 +1,14 @@
 <?php
 // Sessão segura compartilhada pelas páginas do FitControl.
-$requisicaoHttps = isset($_SERVER['HTTPS'])
-    && $_SERVER['HTTPS'] !== ''
-    && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+require_once __DIR__ . '/src/Security/RequestSecurityContext.php';
+
+// TRUSTED_PROXY_IPS deve listar somente os IPs exatos dos proxies que se conectam
+// diretamente ao PHP. Nunca confie em X-Forwarded-Proto de qualquer origem.
+$proxiesConfiaveis = getenv('TRUSTED_PROXY_IPS');
+$requisicaoHttps = \\FitControl\\Security\\RequestSecurityContext::isHttps(
+    $_SERVER,
+    $proxiesConfiaveis === false ? null : $proxiesConfiaveis
+);
 
 // Cabeçalhos defensivos para todas as páginas PHP, incluindo login e respostas
 // que exibem dados de funcionários ou senhas temporárias.
