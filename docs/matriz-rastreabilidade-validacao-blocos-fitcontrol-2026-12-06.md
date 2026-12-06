@@ -2,10 +2,10 @@
 
 **Data de referência:** 2026-12-06  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `142432a714485b0a42709794f6863dca3fa1f84b`  
-**HEAD de validação da PR #21:** `b3e43362f31912d9bab29449d8c8270c0e36ee32`
+**Base funcional integrada (`main`):** `cc33a9abdeb52ca36ca23fc417495a6f155f027d`  
+**Commit integrado mais recente:** `cc33a9abdeb52ca36ca23fc417495a6f155f027d`
 
-> Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. A PR #21 é uma correção transversal de segurança adicional: seus testes passam na branch, mas ela ainda não foi mesclada. Recursos em PRs Draft ou descritos como escopo futuro não são contabilizados como blocos concluídos.
+> Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
@@ -13,9 +13,9 @@
 |---|---|---|---|
 | **01 — Fundação, autenticação e segurança** | Autenticação, sessões, CSRF, RBAC, contas, rate limit e auditoria encadeada | CI de qualidade, MySQL 8.0, MariaDB 10.11, integração HTTP e Playwright | Implantação controlada, backup/schema do banco-alvo, revisão de contas/perfis, provisionamento e smoke tests locais |
 | **02 — Gestão de alunos** | CRUD protegido, busca/filtros, situação ativo/inativo, detalhes e histórico, e-mail único | Migrations em MySQL/MariaDB, HTTP e Playwright em Chromium/Firefox/WebKit | Conferência visual/manual em ambiente local e dispositivo real |
-| **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência e integração HTTP em MySQL/MariaDB | Teste visual/browser dos fluxos de planos/matrículas e smoke test local; confirmar os caminhos administrativos positivos de decisão/retificação de legado |
+| **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência, HTTP positivo e Playwright em Chromium/Firefox/WebKit | Inspeção visual/manual e smoke test local/XAMPP ainda pendentes |
 
-**Leitura correta do estado:** os três blocos têm evidência automatizada relevante. Isso não equivale a aceite funcional/operacional completo: ainda existem verificações manuais e lacunas específicas de navegador a executar e registrar.
+**Leitura correta do estado:** os três blocos têm evidência automatizada relevante na `main`. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
 ## 2. Bloco 01 — Fundação, autenticação e segurança
 
@@ -37,7 +37,7 @@
 | Persistência e concorrência | `tests/database-audit-integrity.php`, `tests/database-login-rate-limit.php`, `tests/database-user-account-administration.php`, `tests/provision-user.sh` — job **Foundation database** em MySQL 8.0 e MariaDB 10.11 |
 | Integração HTTP | `tests/foundation-http.sh`, `tests/foundation-account-http.sh` — job **Foundation HTTP integration (MySQL 8.0)** |
 | Proteção do webroot | `tests/webroot-protection.sh` — job **Apache webroot protection** |
-| Navegador | `tests/e2e-fitcontrol.mjs`: acesso anônimo/redirecionamento, primeiro login e troca de senha, logout/login e autenticação nos três navegadores |
+| Navegador | `tests/e2e-fitcontrol.mjs`: acesso anônimo/redirecionamento, primeiro login e troca de senha, logout/login e autenticação nos três navegadores; testes de Bloco 03 adicionados pela PR #23 |
 
 ### Pendências para aceite
 
@@ -96,22 +96,20 @@
 | Domínio puro | `tests/enrollment-period-calculator.php`, `tests/enrollment-interval.php`, `tests/enrollment-status.php` |
 | Catálogo, matrícula e concorrência | `tests/database-plan-management.php`, `tests/database-plan-lock-concurrency.php`, `tests/database-enrollment-creation.php`, `tests/database-enrollment-cancellation.php`, `tests/database-enrollment-concurrency.php` |
 | Revisão/retificação e concorrência | `tests/database-legacy-review-decision.php`, `tests/database-legacy-enrollment-rectification.php`, `tests/database-legacy-rectification-decision-concurrency.php`, `tests/database-legacy-review-rectification-concurrency.php` |
-| HTTP / RBAC | Seção “Bloco 03 HTTP” de `tests/foundation-http.sh`, executada pelo job **Block 03 HTTP integration (MySQL 8.0)**. Cobre catálogo, criação/ativação de plano, formulário e criação de matrícula, snapshot, auditoria, cancelamento e restrições do Operador para administrar catálogo e revisar/retificar legado |
+| HTTP / RBAC | Seção “Bloco 03 HTTP” de `tests/foundation-http.sh`, executada pelo job **Block 03 HTTP integration (MySQL 8.0)**. Cobre catálogo, criação/ativação de plano, contratação, snapshot, cancelamento, decisão positiva e retificação positiva de vínculo legado, conversão UTC, auditoria, idempotência e restrições do Operador |
 
 ### Lacunas específicas identificadas
 
-1. `tests/e2e-fitcontrol.mjs` não navega pelas telas de planos, matrículas, revisão ou retificação. Portanto, há E2E de navegador para os blocos 01/02, mas não para as telas do Bloco 03.
-2. A integração HTTP positiva de catálogo, contratação e cancelamento está presente. **A inspeção direta de `tests/foundation-http.sh` confirmou que o fluxo HTTP positivo de decisão/retificação de legado não está coberto atualmente**: o Administrador abre a fila de revisão, e o Operador recebe negações 403, mas o script não envia uma decisão administrativa válida nem uma retificação válida. A lógica positiva está coberta em nível de serviço/persistência por `tests/database-legacy-review-decision.php` e `tests/database-legacy-enrollment-rectification.php`, incluindo estado da revisão, matrícula LEGADO, intervalos, eventos especializados e auditoria.
-3. A inspeção visual e o smoke test dessas telas em ambiente local/XAMPP permanecem pendentes.
+1. A cobertura automatizada do Bloco 03 foi complementada e integrada pelas PRs #22 e #23: HTTP positivo de decisão/retificação legada e E2E de interface para planos, matrículas, cancelamento e revisão/retificação legada.
+2. A inspeção visual e o smoke test dos fluxos em ambiente local/XAMPP permanecem pendentes; a CI usa bancos descartáveis e navegadores automatizados, não substitui a homologação no ambiente de destino.
 
 ### Próxima validação recomendada do bloco
 
-- Adicionar ou executar uma suíte E2E de navegador para: criar rascunho, ativar plano, contratar matrícula, verificar snapshot, cancelar matrícula, abrir fila de legado, registrar decisão e retificar vigência.
-- Cobrir na suíte os perfis Administrador/Gestor/Operador e a negação de ações não autorizadas.
-- Se a decisão/retificação administrativa não tiver teste HTTP positivo automatizado, adicioná-lo antes de declarar a cobertura completa.
-- Reexecutar o conjunto em Chromium, Firefox e WebKit e publicar os artefatos em caso de falha.
+- Executar smoke test visual/local para criar/ativar plano, contratar matrícula, verificar snapshot, cancelar matrícula, abrir fila de legado, registrar decisão e retificar vigência.
+- Registrar as evidências do ambiente XAMPP após backup e inspeção do schema existente.
+- Manter os testes automatizados em CI como regressão contínua; não reaplicar migrations da suíte sobre banco persistente.
 
-**Estado do bloco:** migrations, domínio, persistência, concorrência e parte dos fluxos HTTP aprovados; cobertura de navegador e confirmação dos fluxos administrativos positivos de legado ainda pendentes.
+**Estado do bloco:** migrations, domínio, persistência, concorrência, HTTP positivo e E2E aprovados na linha integrada; aceite manual/local ainda pendente.
 
 ## 5. Correções transversais de qualidade e segurança
 
@@ -122,7 +120,7 @@ Estas mudanças não são blocos funcionais adicionais, mas elevam a linha de ba
 - **PR #17:** atualiza `actions/checkout`.
 - **PR #18:** adiciona Playwright E2E.
 - **PR #20:** melhora navegação por teclado nas regiões de rolagem de tabelas.
-- **PR #21:** adiciona detecção HTTPS por proxy explicitamente confiável e ajuste do cookie de sessão. Está Ready for review, aberta e sem merge. Os 14 checks foram aprovados no HEAD da branch; a alteração ainda não está na `main`.
+- **PR #21:** adiciona detecção HTTPS por proxy explicitamente confiável e ajuste do cookie de sessão. **Integrada** na `main` pelo commit `b8c7f98740f7be8569704fb730e305670d8ac5cd`.
 
 A homologação do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` requer ambiente HTTPS/proxy real e não pode ser substituída pelos testes simulados da CI.
 
@@ -145,11 +143,10 @@ No HEAD `b3e43362f31912d9bab29449d8c8270c0e36ee32`, branch da PR #21:
 ## 8. Critério de encerramento do FitControl
 
 O FitControl só pode ser declarado concluído após:
-1. Fechar as pendências de cada bloco nesta matriz, sem usar a aprovação genérica da CI como substituta de evidência funcional.
-2. Resolver a PR #21 por decisão explícita e confirmar CI/análise pós-merge, se integrada.
-3. Executar E2E de navegador dos fluxos do Bloco 03 e confirmar os fluxos positivos de revisão/retificação legada.
-4. Executar validação integrada em ambiente local controlado, após backup e inspeção do banco, sem aplicar migrations cegamente em banco existente.
-5. Registrar smoke tests, pendências aceitas e aceite final.
+1. Revisar as evidências automatizadas integradas dos Blocos 01, 02 e 03 e registrar qualquer regressão ou pendência residual.
+2. Executar validação integrada em ambiente local controlado, após backup e inspeção do banco, sem aplicar migrations cegamente em banco existente.
+3. Confirmar os IPs reais dos proxies, `TRUSTED_PROXY_IPS`, `REMOTE_ADDR` e o atributo `Secure` do cookie em HTTPS real.
+4. Registrar smoke tests, pendências aceitas e aceite final.
 
 Nenhuma entrega do Checkin Offline, Cidadão RAG ou outro repositório é pré-requisito para encerrar o FitControl.
 
@@ -206,4 +203,42 @@ A inspeção e os testes mais recentes identificaram duas PRs complementares par
 | #22 | Fluxos HTTP positivos de decisão e retificação legada | Ready for review; aberta, sem merge | 14/14 checks aprovados no HEAD da branch |
 | #23 | E2E do Bloco 03 | Ready for review; aberta, sem merge | 14/14 checks aprovados no HEAD da branch |
 
-**Base integrada permanece:** `main` em `142432a714485b0a42709794f6863dca3fa1f84b`. Nenhuma das PRs #21, #22 ou #23 foi mesclada nesta atualização.
+**Registro histórico:** esta seção descrevia o estado anterior à integração das PRs #21, #22 e #23. Consulte a seção 24 para o estado integrado mais recente, na `main` `cc33a9abdeb52ca36ca23fc417495a6f155f027d`.
+## 24. Consolidação após integração das PRs #21, #22 e #23 — 06/12/2026
+
+Esta seção prevalece sobre os snapshots históricos anteriores quando houver divergência de status.
+
+### Estado da linha integrada
+
+- `main`: `cc33a9abdeb52ca36ca23fc417495a6f155f027d`.
+- PR #21 — segurança HTTPS/proxy confiável: integrada no commit `b8c7f98740f7be8569704fb730e305670d8ac5cd`.
+- PR #22 — fluxos HTTP positivos de decisão e retificação legada: integrada no commit `343e9ef8966671205cf3c898b8f310d0d2483d0f`.
+- PR #23 — E2E de navegador do Bloco 03: integrada no commit `cc33a9abdeb52ca36ca23fc417495a6f155f027d`.
+
+### Evidência de integração das coberturas do Bloco 03
+
+**HTTP positivo — PR #22**
+- `tests/foundation-http.sh` executa o bloco quando `FITCONTROL_BLOCK_03=1`.
+- O job **Block 03 HTTP integration (MySQL 8.0)** confirmou no log: “Bloco 03 HTTP: catálogo, contratação, cancelamento, decisão/retificação legada positiva e RBAC Operador: OK”.
+- A cobertura verifica a decisão de vínculo, matrícula LEGADO materializada, auditoria, retificação de vigência, conversão local para UTC, evento especializado com intervalo anterior/novo e idempotência.
+
+**Navegador — PR #23**
+- `tests/e2e-fitcontrol.mjs` executa criação/ativação de plano, matrícula e cancelamento em Chromium, Firefox e WebKit.
+- Chromium executa também a revisão positiva e a retificação de vigência de vínculo legado.
+- O log confirmou: “Playwright E2E aprovado em Chromium, Firefox e WebKit; Bloco 03 inclui catálogo, matrícula e cancelamento nos três engines e revisão/retificação legada no Chromium”.
+
+### Estado de validação
+
+- Antes do merge, as branches sincronizadas das PRs #22 e #23 tiveram **14/14 checks aprovados** cada uma (12 jobs de CI Foundation, Playwright e SonarCloud).
+- Após os merges das #21 e #22, os workflows pós-merge foram concluídos com sucesso: CI Foundation 12/12 e Playwright aprovados.
+- A validação pós-merge da PR #23 será registrada após a conclusão dos workflows acionados na `main`.
+- O resultado dos testes automatizados não substitui inspeção visual, smoke tests locais ou homologação de HTTPS/proxy real.
+
+### Pendências para o aceite final
+
+1. Concluir a validação pós-merge da PR #23 na `main` e registrar os checks finais.
+2. Executar smoke tests integrados em ambiente local/XAMPP, depois de backup e inspeção do schema existente.
+3. Em ambiente HTTPS real, confirmar `REMOTE_ADDR`, a lista exata `TRUSTED_PROXY_IPS`, a sobrescrita de `X-Forwarded-Proto` pelo proxy e o atributo `Secure` no cookie.
+4. Registrar as evidências manuais e o aceite final do FitControl.
+
+**Situação:** as três PRs de estabilização/cobertura (#21, #22 e #23) estão integradas. O Bloco 03 agora tem testes automatizados positivos por HTTP e E2E; o projeto ainda não deve ser declarado operacionalmente homologado até fechar as verificações locais e de infraestrutura.
