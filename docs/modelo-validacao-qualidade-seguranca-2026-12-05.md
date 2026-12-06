@@ -411,3 +411,67 @@ Esta seção substitui os estados provisórios registrados nas seções anterior
 4. Manter como pendências de análise da Fase A as referências `actions/checkout@v4`, a validação de teclado dos `tabindex`, o hotspot do cookie `Secure`, os project keys/métodos de análise de cada projeto e a decisão sobre importação automática de novos repositórios.
 
 **Regra de atualização:** novos resultados devem ser acrescentados como registros datados ou refletidos nesta consolidação, sem apagar as evidências históricas que explicam por que cada decisão foi tomada.
+
+
+## 16. Consolidação após PRs #17 e #18 — 05/12/2026
+
+Esta seção atualiza o plano mestre após a integração do Playwright E2E e da atualização do `actions/checkout`. Ela prevalece sobre os estados provisórios das Fases A, B e C quando houver divergência.
+
+### Estado confirmado da main
+
+- `main`: commit `6c20b91227f005966990b15c96a7ad6de96e50e7`.
+- PR #18 — `test: add Playwright E2E browser validation`: **merged**; commit de merge `c5157a266464974d6bab9b0120f6ecb6b2314913`.
+- PR #17 — `chore(deps): bump actions/checkout from 4 to 7`: **merged**; commit de merge `6c20b91227f005966990b15c96a7ad6de96e50e7`.
+- CI da PR #17 antes do merge: 14/14 checks concluídos com sucesso, incluindo SonarCloud e os três navegadores.
+- CI pós-merge da PR #17: 14/14 checks concluídos com sucesso no commit da `main`; workflows `CI - Foundation authentication and security` (run `47598898993`) e `Playwright E2E` (run `47598898946`) concluídos com sucesso.
+- A branch `main` contém agora o workflow `.github/workflows/playwright-e2e.yml` e os testes `tests/e2e-fitcontrol.mjs` e `tests/provision-user.sh`.
+
+### Playwright — Fase B concluída
+
+O harness dedicado usa MySQL 8.0 efêmero, credencial E2E temporária gerada durante o workflow e instalações de Playwright com scripts de lifecycle desabilitados e versão exata.
+
+Fluxos cobertos incluem sessão anônima e redirecionamento ao login, primeiro acesso/troca obrigatória de senha, login/logout, cadastro, validação de campo obrigatório, pesquisa/estado vazio, edição, inativação/reativação, filtros e responsividade em larguras de 390 px e 320 px.
+
+Chromium, Firefox e WebKit passaram no workflow dedicado. Os dados são fictícios e isolados por navegador; nenhuma credencial de produção ou dado pessoal é usado.
+
+**Limite:** a suíte automatizada não substitui a validação operacional no XAMPP, a revisão visual em dispositivo físico nem a homologação do banco local/de destino. Esses itens continuam pendentes.
+
+### Dependências — atualização segura de actions/checkout
+
+As oito referências de `actions/checkout` em `.github/workflows/ci.yml` passaram a usar o SHA completo `3d3c42e5aac5ba805825da76410c181273ba90b1`, acompanhado do comentário `# v7.0.1`.
+
+O GitHub confirmou a assinatura do commit upstream como válida (`verified: true`). A alteração foi integrada pela PR #17 e validada no CI antes e depois do merge.
+
+### SonarCloud — estado e limite da integração
+
+- O check `SonarCloud Code Analysis` publicou resultado nas PRs e aprovou o Quality Gate da PR #17.
+- A integração observada é a do aplicativo SonarCloud com GitHub; isso não comprova que exista um job SonarScanner no YAML da `main`.
+- Não adicionar outro scanner nem mudar o método antes de verificar `Administration → Analysis Method` em cada projeto.
+- A cobertura continua sem relatório válido configurado; o valor `0.0%` em análise de YAML/documentação não representa cobertura global dos testes.
+
+### Atualização do plano de implantação
+
+- **Fase A — linha de base:** correção das referências `shivammathur/setup-php`, Dependabot semanal, correção de autofocus/shell e pin de `actions/checkout` concluídos. Permanecem: validação acessível por teclado dos contêineres com `tabindex="0"`, revisão do hotspot de cookie `Secure` em HTTPS/proxy confiável, registro dos project keys/métodos de análise e decisão sobre importação automática de novos repositórios.
+- **Fase B — Playwright no FitControl:** concluída e integrada à `main` pela PR #18.
+- **Fase C — SonarQube Cloud:** o aplicativo já publica análise/checks nas PRs. A escolha entre análise automática e CI-based, a configuração de projeto/keys e a cobertura continuam condicionadas à inspeção do método ativo no painel; não duplicar a análise.
+- **Fase D — replicação:** ainda não iniciada. Auditar separadamente Checkin Offline (incluindo PL/SQL) e Cidadão RAG (incluindo avaliação de retrieval/groundedness).
+- **Fase E — gates obrigatórios:** ainda não iniciada. Só definir checks obrigatórios e endurecer branch protection após observar múltiplos ciclos estáveis e revisar os falsos positivos.
+
+### Pull requests antigas ainda abertas
+
+Na consulta de 05/12/2026, permaneciam abertas:
+- PR #13 — checkpoint documental pós-PR #12, Draft; branch baseada em histórico anterior e divergente da `main`.
+- PR #8 — checkpoint/plano antigo dos Blocos 02/03; branch muito atrás da `main`.
+- PR #1 — dashboard/portfólio antigo, Draft e com escopo amplo; deve ser somente referência, sem merge em massa.
+
+Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o estado atual antes de decidir rebase, extração seletiva ou fechamento.
+
+### Próxima sequência recomendada
+
+1. Concluir as revisões pendentes de acessibilidade/teclado e do cookie `Secure`, sem aplicar correções cegas.
+2. Conferir no painel SonarCloud os project keys e o método de análise ativo; registrar também a decisão sobre importação automática.
+3. Planejar a validação operacional local com backup verificável e ambiente explicitamente identificado; não executar migrations no banco local/real sem preflight e autorização.
+4. Iniciar a Fase D com auditoria específica de Checkin Offline e Cidadão RAG, sem copiar workflows indiscriminadamente.
+5. Após ciclos estáveis, avaliar a Fase E e tornar gates obrigatórios gradualmente.
+
+**Regra de segurança mantida:** nenhum merge de PR antiga, migration em banco persistente, alteração de segredo ou mudança de proteção da branch é autorizada por este registro.
