@@ -163,3 +163,47 @@ A inspeção direta dos scripts confirma a diferença entre camadas:
 - **Navegador:** `tests/e2e-fitcontrol.mjs` não navega pelos fluxos do Bloco 03.
 
 **Lacuna confirmada:** adicionar teste HTTP positivo de decisão e retificação de legado e E2E de navegador dos fluxos do Bloco 03 antes do aceite integral do bloco.
+
+
+## 23. Atualização de cobertura do Bloco 03 — PRs #22 e #23 (06/12/2026)
+
+A inspeção e os testes mais recentes identificaram duas PRs complementares para fechar as lacunas de cobertura apontadas nas seções anteriores:
+
+### PR #22 — integração HTTP positiva de revisão e retificação legada
+
+- Estado atual: **Ready for review**, aberta, não mesclada.
+- Branch: `test/block-03-legacy-review-http`.
+- HEAD validado: `ee2f70936b0ea7115deafe03e90bae1e2cbe8a9c`.
+- Arquivo alterado: `tests/foundation-http.sh`.
+- Adiciona o fluxo administrativo positivo por HTTP: confirmação de vínculo legado, materialização da matrícula LEGADO, registro da decisão e da auditoria; envio da retificação de vigência, conversão de horário local para UTC, preservação dos intervalos anterior/novo, eventos especializados e auditoria.
+- Repete a mesma retificação para verificar idempotência, sem duplicar evento especializado nem auditoria.
+- Validação no HEAD: CI Foundation **12/12 jobs aprovados**, Playwright aprovado e SonarCloud Code Analysis aprovado — **14/14 checks** no total.
+
+### PR #23 — E2E de navegador do Bloco 03
+
+- Estado atual: **Ready for review**, aberta, não mesclada.
+- Branch: `test/block-03-playwright-e2e`.
+- HEAD validado: `0c03618e4dcad61d16feb791f2c01611e78c2424`.
+- Arquivos alterados: `tests/e2e-fitcontrol.mjs` e `.github/workflows/playwright-e2e.yml`.
+- O workflow prepara o banco descartável com as migrations e fixtures do Bloco 03.
+- Chromium, Firefox e WebKit percorrem criação/ativação de plano, contratação e cancelamento de matrícula pela interface.
+- Chromium percorre também a revisão positiva e a retificação de vigência de um vínculo legado; o teste confirma os períodos apresentados na tela.
+- Mantém os cenários já existentes de autenticação, CRUD de alunos, responsividade e navegação por teclado.
+- Validação no HEAD: CI Foundation **12/12 jobs aprovados**, Playwright aprovado em Chromium/Firefox/WebKit e SonarCloud Code Analysis aprovado — **14/14 checks** no total.
+
+### Interpretação correta para a matriz
+
+- As duas PRs cobrem camadas diferentes e não são redundantes: **#22 cobre a integração HTTP positiva e seus efeitos persistidos; #23 cobre os caminhos observáveis pela interface do navegador**.
+- Os resultados verdes demonstram que as implementações de teste passam em suas respectivas branches.
+- Como ambas continuam abertas e não mescladas, **a cobertura ainda não deve ser contabilizada como integrada na `main`**. A seção 4 e o resumo executivo permanecem conservadores até a integração.
+- Após a integração autorizada, atualizar esta matriz para contabilizar cada camada na base integrada e registrar a validação pós-merge. Não é necessário repetir a inspeção manual do diff sem mudança de código; confirmar os checks exigidos na nova base.
+
+### Estado atualizado das PRs
+
+| PR | Escopo | Estado | Validação |
+|---|---|---|---|
+| #21 | Confiança explícita em proxy HTTPS e cookie de sessão | Ready for review; aberta, sem merge | 14/14 checks aprovados no HEAD da branch |
+| #22 | Fluxos HTTP positivos de decisão e retificação legada | Ready for review; aberta, sem merge | 14/14 checks aprovados no HEAD da branch |
+| #23 | E2E do Bloco 03 | Ready for review; aberta, sem merge | 14/14 checks aprovados no HEAD da branch |
+
+**Base integrada permanece:** `main` em `142432a714485b0a42709794f6863dca3fa1f84b`. Nenhuma das PRs #21, #22 ou #23 foi mesclada nesta atualização.
