@@ -130,7 +130,9 @@ O README atual descreve **frequência, financeiro, grade, dashboard e relatório
 
 Planos e matrículas pertencem ao Bloco 03 desta etapa; o próprio README afirma isso. Não classificar os planos/matrículas como Bloco 05/Financeiro.
 
-## 7. Snapshot da validação automatizada
+## 7. Snapshot histórico da validação automatizada antes do merge da PR #21
+
+Esta seção preserva a evidência coletada na branch da PR #21 antes de sua integração. Ela não descreve o estado atual da `main`; a consolidação atual e a validação pós-merge estão registradas na seção 24.
 
 No HEAD `b3e43362f31912d9bab29449d8c8270c0e36ee32`, branch da PR #21:
 
@@ -138,7 +140,7 @@ No HEAD `b3e43362f31912d9bab29449d8c8270c0e36ee32`, branch da PR #21:
 - CI Foundation: [run #47696347958](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47696347958).
 - Playwright: [run #47696347918](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47696347918).
 - SonarCloud: Quality Gate Passed.
-- O resultado de 14/14 é da branch da PR #21, que inclui a correção transversal ainda não mesclada; a `main` continua no SHA `142432a714485b0a42709794f6863dca3fa1f84b`.
+- **Contexto histórico:** neste snapshot, a PR #21 ainda não estava mesclada e a `main` estava no SHA `142432a714485b0a42709794f6863dca3fa1f84b`. A PR #21 foi integrada depois; consulte a seção 24 para o estado atual.
 
 ## 8. Critério de encerramento do FitControl
 
@@ -162,9 +164,11 @@ A inspeção direta dos scripts confirma a diferença entre camadas:
 **Lacuna confirmada:** adicionar teste HTTP positivo de decisão e retificação de legado e E2E de navegador dos fluxos do Bloco 03 antes do aceite integral do bloco.
 
 
-## 23. Atualização de cobertura do Bloco 03 — PRs #22 e #23 (06/12/2026)
+## 23. Registro histórico de cobertura do Bloco 03 — PRs #22 e #23 (06/12/2026)
 
-A inspeção e os testes mais recentes identificaram duas PRs complementares para fechar as lacunas de cobertura apontadas nas seções anteriores:
+Esta seção registra o estado das PRs antes de seus merges. Os estados e SHAs abaixo são históricos; após as integrações, a situação vigente está consolidada na seção 24.
+
+A inspeção e os testes identificaram duas PRs complementares para fechar as lacunas de cobertura apontadas nas seções anteriores:
 
 ### PR #22 — integração HTTP positiva de revisão e retificação legada
 
