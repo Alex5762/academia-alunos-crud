@@ -230,15 +230,15 @@ Esta seção prevalece sobre os snapshots históricos anteriores quando houver d
 ### Estado de validação
 
 - Antes do merge, as branches sincronizadas das PRs #22 e #23 tiveram **14/14 checks aprovados** cada uma (12 jobs de CI Foundation, Playwright e SonarCloud).
-- Após os merges das #21 e #22, os workflows pós-merge foram concluídos com sucesso: CI Foundation 12/12 e Playwright aprovados.
-- A validação pós-merge da PR #23 será registrada após a conclusão dos workflows acionados na `main`.
+- Após o merge da PR #23 na `main` `cc33a9abdeb52ca36ca23fc417495a6f155f027d`, a validação pós-merge terminou com **14/14 checks aprovados**: 12/12 jobs da CI Foundation, Playwright E2E e SonarCloud Code Analysis.
+- CI pós-merge: [run #47706671295](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47706671295).
+- Playwright pós-merge: [run #47706671294](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47706671294); job Browser E2E (Chromium, Firefox, WebKit) concluído com sucesso.
 - O resultado dos testes automatizados não substitui inspeção visual, smoke tests locais ou homologação de HTTPS/proxy real.
 
 ### Pendências para o aceite final
 
-1. Concluir a validação pós-merge da PR #23 na `main` e registrar os checks finais.
-2. Executar smoke tests integrados em ambiente local/XAMPP, depois de backup e inspeção do schema existente.
-3. Em ambiente HTTPS real, confirmar `REMOTE_ADDR`, a lista exata `TRUSTED_PROXY_IPS`, a sobrescrita de `X-Forwarded-Proto` pelo proxy e o atributo `Secure` no cookie.
-4. Registrar as evidências manuais e o aceite final do FitControl.
+1. Executar smoke tests integrados em ambiente local/XAMPP, depois de backup e inspeção do schema existente.
+2. Em ambiente HTTPS real, confirmar `REMOTE_ADDR`, a lista exata `TRUSTED_PROXY_IPS`, a sobrescrita de `X-Forwarded-Proto` pelo proxy e o atributo `Secure` no cookie.
+3. Registrar as evidências manuais e o aceite final do FitControl.
 
 **Situação:** as três PRs de estabilização/cobertura (#21, #22 e #23) estão integradas. O Bloco 03 agora tem testes automatizados positivos por HTTP e E2E; o projeto ainda não deve ser declarado operacionalmente homologado até fechar as verificações locais e de infraestrutura.
