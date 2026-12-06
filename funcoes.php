@@ -35,13 +35,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.gc_maxlifetime', '28800');
 
     session_name('FITCONTROLSESSID');
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $requisicaoHttps,
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
+    // Mantém SameSite=Lax separadamente para usar a assinatura posicional.
+    // O quarto argumento explícito também permite ao Sonar avaliar o flag Secure.
+    ini_set('session.cookie_samesite', 'Lax');
+    session_set_cookie_params(0, '/', null, $requisicaoHttps, true);
 
     // Evita que o PHP substitua a política explícita de Cache-Control acima
     // pelo cabeçalho automático do session.cache_limiter ("nocache").
