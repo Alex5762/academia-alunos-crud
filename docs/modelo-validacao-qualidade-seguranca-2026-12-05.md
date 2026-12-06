@@ -624,7 +624,7 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 | Corrigir o uso de `autofocus` e o teste shell | Concluído e integrado pela PR #16 |
 | Validar acessibilidade/teclado nos contêineres com rolagem | Concluído e integrado pela PR #20 |
 | Corrigir detecção HTTPS, cookie `Secure` e confiança explícita em proxy | Implementado e validado na PR #21; aguarda integração |
-| Confirmar project keys e método de análise nos três projetos SonarCloud | Pendente de conferência no painel; não presumir o método ativo |
+| Confirmar project keys e método de análise nos três projetos SonarCloud | FitControl confirmado: chaves registradas e Automatic Analysis habilitada; Checkin Offline e Cidadão RAG ainda pendentes |
 | Confirmar se “Automatically import new GitHub repositories” deve permanecer habilitado | Pendente de decisão no painel |
 | Registrar linha de base do Quality Gate dos três projetos e observar ciclos estáveis | Parcial: FitControl tem check SonarCloud aprovando a PR #21; os demais projetos precisam de conferência individual |
 | Homologar cookie `Secure`, `REMOTE_ADDR` e `TRUSTED_PROXY_IPS` em HTTPS real | Pendente de ambiente de implantação |
@@ -641,7 +641,8 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 - Não adicionar SonarScanner ao YAML nem trocar método de análise antes de conferir `Administration → Analysis Method`. Análise automática e CI-based não devem ser duplicadas no mesmo projeto.
 - Project key confirmado na tela **Project Information**: `Alex5762_academia-alunos-crud`.
 - Organization key confirmada na mesma tela: `alex5762`.
-- O método da última análise ainda precisa ser registrado. A página **Project Information** também mostra esse campo mais abaixo; a captura inicial enviada confirma as chaves, mas não mostra o método.
+- **Método de análise confirmado:** Automatic Analysis está habilitada na página **Project → Administration → Analysis Method**. A captura enviada mostra o controle ativado e informa que o SonarQube Cloud analisa automaticamente a branch padrão e os Pull Requests.
+- Decisão para o FitControl: manter Automatic Analysis; não adicionar SonarScanner ao workflow nem habilitar CI-based Analysis em paralelo.
 - A cobertura não está comprovada: `0.0% Coverage on New Code` no check documental não equivale a cobertura global. Só configurar importação quando houver relatório de cobertura real.
 - A decisão sobre a importação automática de novos repositórios continua pendente.
 
@@ -664,9 +665,17 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 **Limites de autorização:** esta consolidação não autoriza merge, mudança de proteção de branch, alteração de segredos, execução de migrations em banco persistente ou implantação em produção.
 
 
-### Evidência visual — identificação do projeto FitControl (06/12/2026)
+### Evidência visual — configuração SonarCloud do FitControl (06/12/2026)
 
-Captura fornecida pelo responsável na página **Project Information** do SonarQube Cloud:
+Capturas fornecidas pelo responsável:
+
+**Project Information**
 - Project key: `Alex5762_academia-alunos-crud`.
 - Organization key: `alex5762`.
-- Método da última análise: ainda não visível na captura; deve ser lido mais abaixo na mesma página.
+
+**Project → Administration → Analysis Method**
+- Automatic Analysis: **habilitada**.
+- A tela informa que o SonarQube Cloud analisa automaticamente a branch padrão e os Pull Requests.
+- CI-based Analysis: disponível como alternativa, mas não selecionada.
+
+**Decisão registrada:** manter Automatic Analysis no FitControl e não duplicar a análise adicionando SonarScanner ao GitHub Actions. Ainda falta confirmar o método e as chaves dos projetos Checkin Offline e Cidadão RAG.
