@@ -66,6 +66,15 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 - CI/ambiente de produção: variáveis `APP_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` obrigatórias.
 - Nunca versione credenciais reais. Não exponha o projeto ou dados reais; esta é uma base acadêmica.
 
+### HTTPS e cookie de sessão
+
+- Em XAMPP local sem TLS, não defina `TRUSTED_PROXY_IPS`; o cookie de sessão permanece sem `Secure` para permitir o ambiente HTTP local.
+- Em produção, publique a aplicação somente por HTTPS. Se TLS terminar em proxy reverso, configure `TRUSTED_PROXY_IPS` com os IPs exatos dos proxies que se conectam diretamente ao PHP, separados por vírgula.
+- O proxy confiável deve sobrescrever `X-Forwarded-Proto` com um único valor (`https` ou `http`), nunca acrescentar o valor recebido do cliente. O PHP só considera esse cabeçalho quando `REMOTE_ADDR` corresponde exatamente a um IP configurado.
+- Não use curingas, faixas amplas ou endereços de clientes nessa lista. Restrinja também o acesso direto à origem para que o tráfego passe pela borda confiável.
+- Valide o IP real visto em `REMOTE_ADDR` no ambiente de implantação antes de liberar o sistema.
+
+
 ## Testes
 
 **Execute testes de persistência e migrations somente em banco descartável, nunca no banco de uso do XAMPP ou em produção.** Os scripts de banco criam fixtures, tabelas temporárias, usuários e eventos de auditoria; alguns usuários de fixture permanecem por causa das FKs append-only. O script `tests/prepare-block-03-test-database.sh` importa o schema base e aplica migrations da fundação, enquanto `tests/migration-block-03.sh` importa o schema e executa migrations 001–008/015 e a carga legada. Eles não são scripts de atualização do banco da aplicação e não devem ser repetidos sobre um banco persistente.
