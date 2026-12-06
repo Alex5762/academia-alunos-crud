@@ -41,6 +41,7 @@ jobs:
           php tests/database-configuration.php
           php tests/password-policy.php
           php tests/access-control.php
+          php tests/request-security-context.php
 
   foundation-database:
     name: Foundation database (${{ matrix.database-name }})

@@ -475,3 +475,239 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 5. Após ciclos estáveis, avaliar a Fase E e tornar gates obrigatórios gradualmente.
 
 **Regra de segurança mantida:** nenhum merge de PR antiga, migration em banco persistente, alteração de segredo ou mudança de proteção da branch é autorizada por este registro.
+
+
+## 17. Atualização de execução — 06/12/2026
+
+### PR #20 — acessibilidade das regiões de rolagem
+
+- Estado: **merged**.
+- Commit integrado à `main`: `142432a714485b0a42709794f6863dca3fa1f84b`.
+- Alterações: regiões acessíveis nomeadas para tabelas de planos, revisões legadas e funcionários; foco visível; rolagem horizontal por teclado com setas, Home e End.
+- CI pré-merge: 12/12 jobs aprovados, Playwright E2E em Chromium, Firefox e WebKit aprovado e SonarCloud Quality Gate Passed.
+- CI pós-merge: 12/12 jobs da CI Foundation e Playwright E2E concluídos com sucesso no commit da `main`.
+
+### PR #21 — detecção HTTPS atrás de proxy confiável
+
+- PR: [#21 — security: trust HTTPS forwarded headers only from configured proxies](https://github.com/Alex5762/academia-alunos-crud/pull/21).
+- Estado registrado: aberta em Draft; **não mesclada**.
+- Branch: `fix/security-session-cookie-trusted-proxy`.
+- Commit com a implementação e os testes de segurança: `9a25334b0d1e54b23ceeefc294003618785ee83d`.
+- HEAD registrado naquela atualização: `e6a781a4d8ecdce29518044be8781663e7b3273c` (referência histórica, posteriormente supersedida pela seção 19).
+- Implementação: o HTTPS direto continua reconhecido pelo servidor; `X-Forwarded-Proto` só é considerado quando o endereço `REMOTE_ADDR` corresponde exatamente a um IP listado em `TRUSTED_PROXY_IPS`. Cabeçalhos ambíguos e origens não confiáveis são rejeitados.
+- Compatibilidade: XAMPP local em HTTP não precisa definir `TRUSTED_PROXY_IPS`; em produção atrás de proxy, a lista de IPs deve ser configurada explicitamente e o proxy precisa sobrescrever o cabeçalho encaminhado.
+- CI Foundation: **12/12 jobs aprovados** na última rodada, após a atualização documental ([run 1978](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677999435)).
+- Playwright: Chromium, Firefox e WebKit aprovados na última rodada ([run 23](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677999455)).
+- SonarCloud: Quality Gate Passed, 0 novos issues, 0 novos riscos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- A primeira execução de CI na PR encontrou uma referência de namespace gravada com barras duplicadas em `funcoes.php`; o lint identificou o erro, a chamada foi corrigida e a execução subsequente passou. O erro não foi integrado à `main`.
+
+### Pendências remanescentes
+
+1. Confirmar em implantação HTTPS real o atributo `Secure` do cookie e o endereço efetivo visto em `REMOTE_ADDR`.
+2. Configurar `TRUSTED_PROXY_IPS` somente com os IPs exatos dos proxies que se conectam diretamente ao PHP e restringir o acesso direto à origem.
+3. Fazer a revisão formal do hotspot histórico no painel SonarCloud. O indicador de zero hotspots novos na PR #21 não comprova, por si só, que o hotspot preexistente tenha sido revisado ou encerrado.
+4. Manter a PR #21 em Draft até concluir a validação de implantação e a revisão humana; não realizar merge sem autorização explícita.
+
+**Limite da evidência:** os testes automatizados validam a função de detecção com cenários simulados e toda a suíte do projeto. Eles não substituem a confirmação dos cabeçalhos e do cookie na infraestrutura HTTPS/proxy real.
+
+
+## 18. Atualização de execução — validação final da PR #21 (06/12/2026)
+
+### Ajuste de compatibilidade com a regra php:S2092
+
+- Commit: `7944f1e3870bea53cf045f96ddce696e802ecbab` — `fix: expose secure session cookie flag to Sonar`.
+- Em `funcoes.php`, a configuração do cookie foi expressa pela assinatura posicional: `session_set_cookie_params(0, '/', null, $requisicaoHttps, true)`.
+- `SameSite=Lax` permanece explícito via `ini_set('session.cookie_samesite', 'Lax')`, antes de iniciar a sessão.
+- A variável `$requisicaoHttps` continua derivada de HTTPS direto ou de `X-Forwarded-Proto` recebido de proxy explicitamente confiável. Não foi introduzido `Secure=true` incondicional.
+- Motivo técnico: a implementação da regra PHP S2092 consulta o quarto argumento de `session_set_cookie_params()`; usar a assinatura posicional torna o argumento `secure` explícito para a análise estática. Referência: [CookiesSecureCheck.java](https://github.com/SonarSource/sonar-php/blob/master/php-checks/src/main/java/org/sonar/php/checks/CookiesSecureCheck.java) e [regra S2092](https://github.com/SonarSource/sonar-php/blob/master/php-checks/src/main/resources/org/sonar/l10n/php/rules/php/S2092.json).
+- A regra S2092 consta no metadata atual do analisador como tipo `VULNERABILITY` e tag `former-hotspot`. Portanto, a métrica separada `0 Security Hotspots` não deve ser usada como prova de resolução desse issue.
+
+### Validação do HEAD `7944f1e`
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#1980](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47687409336).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#25](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47687409342).
+- SonarCloud da PR: **Quality Gate Passed**, 0 novos issues, 0 riscos novos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- As 14 verificações reportadas no HEAD atual terminaram com sucesso.
+
+### Estado e limites da evidência
+
+- PR #21 permanece aberta em Draft; não houve merge nem alteração na `main`.
+- A `main` ainda contém a chamada anterior em array associativo; a correção está somente na branch da PR.
+- O resultado de zero novos issues na análise da PR é evidência favorável, mas não substitui a consulta individual do issue histórico no painel do SonarCloud. O acesso automatizado disponível não expôs o status individual de `php:S2092`; não marcar como Safe/Accepted nem declarar o issue histórico encerrado com base apenas no Quality Gate.
+- Após merge explicitamente autorizado, executar/confirmar uma nova análise da `main` e verificar diretamente se `php:S2092` não aparece mais em `funcoes.php`.
+- Antes de produção, ainda confirmar o `REMOTE_ADDR` real, configurar apenas os IPs exatos em `TRUSTED_PROXY_IPS`, restringir o acesso direto à origem e conferir o cookie `Secure` em HTTPS real.
+
+**Decisão:** implementação e validações automatizadas aprovadas; manter Draft até a revisão individual do issue histórico e a decisão explícita de merge. A validação HTTPS operacional permanece pendente de um ambiente real.
+
+
+## 19. Revalidação da PR #21 no HEAD documental — 06/12/2026
+
+**HEAD validado:** `ac8952e895bcf22103791cca0a8aeb975512c36c`  
+**Base:** `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+
+Após o commit documental posterior à correção de `php:S2092`, os workflows foram executados novamente no HEAD acima:
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#47688055729](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47688055729).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#47688055684](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47688055684).
+- SonarCloud: **Quality Gate Passed**, 0 novos issues, 0 accepted issues, 0 novos riscos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- GitHub: **14/14 checks concluídos com sucesso** no SHA `ac8952e895bcf22103791cca0a8aeb975512c36c`.
+
+O valor de `0.0% Coverage on New Code` nesta análise não comprova cobertura global nem substitui um relatório de cobertura importado. A análise também não encerra automaticamente a issue histórica `php:S2092`.
+
+### Situação após a revalidação
+
+- PR #21 permanece aberta em Draft e sem merge.
+- A branch continua baseada na `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+- A implementação e os testes automatizados passaram no HEAD mais recente.
+- Permanecem pendentes a revisão individual da issue histórica `php:S2092` no painel SonarCloud e a confirmação operacional do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` em infraestrutura HTTPS real.
+- Não alterar a proteção da branch nem integrar a PR sem revisão e autorização explícitas.
+
+
+## 20. Revisão final do diff e evidência do SonarCloud — 06/12/2026
+
+### Estado da branch e revisão de escopo
+
+- PR #21 continua aberta em Draft, sem merge.
+- Branch: `fix/security-session-cookie-trusted-proxy`.
+- HEAD antes deste registro: `ca8d4d85fc873dec9c21a295cea7242fb840805d`.
+- Base: `main` em `142432a714485b0a42709794f6863dca3fa1f84b`.
+- Comparação GitHub: **12 commits à frente, 0 atrás**, com merge base igual à `main`; nenhum conflito reportado.
+- Os seis arquivos alterados permanecem dentro do escopo: workflow CI, README, este documento, `funcoes.php`, classe `RequestSecurityContext` e teste `request-security-context.php`.
+- Revisão do diff: a detecção aceita HTTPS direto do servidor; só aceita `X-Forwarded-Proto: https` quando `REMOTE_ADDR` corresponde exatamente a um IP válido configurado em `TRUSTED_PROXY_IPS`; valores ambíguos e origens não confiáveis são rejeitados. A sessão conserva `HttpOnly` e `SameSite=Lax`, e o flag `Secure` acompanha o contexto HTTPS. Não foi identificado desvio de escopo na revisão dos seis arquivos.
+
+### SonarCloud — conferência visual da branch
+
+Captura fornecida pelo responsável em 06/12/2026, com a branch da PR #21 selecionada e filtros `Status: Open` e `Status: Confirmed` aplicados:
+
+- A página exibiu **All issues: 0** e a mensagem **No Issues**.
+- Portanto, não há issues abertas ou confirmadas exibidas na análise dessa branch, incluindo o apontamento de cookie `Secure` que aparecia na análise da `main`.
+- A captura anterior da `main` ainda mostrava o issue em `funcoes.php`. Isso é consistente com a implementação corrigida ainda estar somente na PR #21.
+- Esta evidência comprova a ausência de issues nos estados filtrados na branch; não deve ser confundida com a remoção do histórico da análise da `main`, nem com homologação em infraestrutura HTTPS real.
+
+### Revalidação no HEAD `ca8d4d8`
+
+Depois do registro documental anterior, o commit `ca8d4d85fc873dec9c21a295cea7242fb840805d` recebeu nova validação:
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#47689160951](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47689160951).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#47689160939](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47689160939).
+- SonarCloud: check de análise concluído com sucesso; Quality Gate Passed.
+- GitHub: **14/14 checks concluídos com sucesso** nesse HEAD.
+
+### Pendências reais antes de produção
+
+1. Em ambiente HTTPS real, confirmar o atributo `Secure` no cabeçalho `Set-Cookie` e o valor efetivo de `REMOTE_ADDR`.
+2. Configurar `TRUSTED_PROXY_IPS` apenas com os endereços exatos dos proxies que se conectam diretamente ao PHP; garantir que o proxy sobrescreva `X-Forwarded-Proto` e restringir o acesso direto à origem.
+3. Executar smoke test funcional no ambiente de implantação, sem usar dados reais em testes automatizados.
+
+**Conclusão desta revisão:** escopo do diff revisado, branch sincronizada com a base e validações automatizadas aprovadas. A PR pode seguir para revisão humana/decisão de integração, mas ainda não representa homologação de produção. Manter sem merge até autorização explícita.
+
+
+## 21. Consolidação do roadmap após PR #21 pronta para revisão — 06/12/2026
+
+Esta seção é o estado de referência mais recente para a sequência das Fases A–E. As listas das seções anteriores preservam o planejamento e os registros históricos da época; quando houver divergência de status, esta consolidação prevalece.
+
+### Estado das PRs e da linha principal
+
+- PR #17 — atualização de `actions/checkout`: merged na `main`.
+- PR #18 — automação E2E com Playwright: merged na `main`.
+- PR #20 — acessibilidade das regiões de rolagem e operação por teclado: merged na `main`.
+- PR #21 — confiança em proxy HTTPS e cookie de sessão: **Ready for review**, aberta, ainda não mesclada.
+- `main` permanece em `142432a714485b0a42709794f6863dca3fa1f84b`; a branch da PR #21 está 13 commits à frente e 0 atrás.
+- HEAD da PR #21: `bf6378b8d22e7ba6086879ae2fd43b6cec68ecff`; 14/14 checks aprovados (12 CI Foundation, Playwright Chromium/Firefox/WebKit e SonarCloud Quality Gate).
+
+### Fase A — linha de base de qualidade e segurança
+
+| Item | Estado atual |
+|---|---|
+| Fixar `shivammathur/setup-php` por SHA e configurar Dependabot | Concluído e integrado pela PR #15 |
+| Corrigir referências de `actions/checkout` | Concluído e integrado pela PR #17 |
+| Corrigir o uso de `autofocus` e o teste shell | Concluído e integrado pela PR #16 |
+| Validar acessibilidade/teclado nos contêineres com rolagem | Concluído e integrado pela PR #20 |
+| Corrigir detecção HTTPS, cookie `Secure` e confiança explícita em proxy | Implementado e validado na PR #21; aguarda integração |
+| Confirmar project key e método de análise do FitControl | Concluído: `Alex5762_academia-alunos-crud`, organização `alex5762`, Automatic Analysis habilitada |
+| Decidir a política organizacional de importação automática de novos repositórios | Trabalho transversal; não bloqueia o encerramento do FitControl |
+| Registrar linha de base do Quality Gate do FitControl e observar ciclos estáveis | Parcial/concluído para o fluxo atual: SonarCloud publica check e a PR #21 recebeu Quality Gate Passed; a decisão de exigir gates será tratada no escopo do FitControl |
+| Homologar cookie `Secure`, `REMOTE_ADDR` e `TRUSTED_PROXY_IPS` em HTTPS real | Pendente de ambiente de implantação |
+
+**Leitura da Fase A:** no escopo do FitControl, as correções de código e automação estão praticamente consolidadas; o fechamento depende da decisão autorizada sobre a PR #21, da validação de todos os blocos funcionais e da auditoria final do próprio sistema. A configuração SonarCloud do FitControl está identificada. A homologação HTTPS real é uma pendência operacional pré-produção. A configuração SonarCloud dos demais repositórios e a política organizacional de importação automática pertencem ao trabalho transversal e não condicionam o encerramento deste projeto.
+
+### Fase B — Playwright no FitControl
+
+**Concluída e integrada pela PR #18.** O workflow dedicado executa cenários E2E em Chromium, Firefox e WebKit; não reabrir a antiga PR #1 nem copiar seu workflow amplo.
+
+### Fase C — SonarQube Cloud no FitControl
+
+- A integração do aplicativo SonarCloud já publica o check `SonarCloud Code Analysis` nas PRs do FitControl; a PR #21 recebeu Quality Gate Passed.
+- Não adicionar SonarScanner ao YAML nem trocar método de análise antes de conferir `Administration → Analysis Method`. Análise automática e CI-based não devem ser duplicadas no mesmo projeto.
+- Project key confirmado na tela **Project Information**: `Alex5762_academia-alunos-crud`.
+- Organization key confirmada na mesma tela: `alex5762`.
+- **Método de análise confirmado:** Automatic Analysis está habilitada na página **Project → Administration → Analysis Method**. A captura enviada mostra o controle ativado e informa que o SonarQube Cloud analisa automaticamente a branch padrão e os Pull Requests.
+- Decisão para o FitControl: manter Automatic Analysis; não adicionar SonarScanner ao workflow nem habilitar CI-based Analysis em paralelo.
+- A cobertura não está comprovada: `0.0% Coverage on New Code` no check documental não equivale a cobertura global. Só configurar importação quando houver relatório de cobertura real.
+- A decisão sobre a importação automática de novos repositórios continua pendente.
+
+### Fase D — replicação nos outros projetos
+
+**Fora do caminho crítico de encerramento do FitControl.** Esta fase representa a iniciativa separada de reaproveitar o padrão de validação nos outros repositórios. Quando for iniciada, auditar individualmente Checkin Offline (PWA/API em TypeScript, PostgreSQL e Redis, com foco no funcionamento offline, sincronização e conflitos) e Cidadão RAG (com foco em retrieval/groundedness). Não copiar workflows indiscriminadamente. Nenhuma entrega desses projetos é pré-requisito para concluir o FitControl.
+
+### Fase E — gates obrigatórios
+
+**Pendente no escopo do FitControl.** Após estabilizar os ciclos do próprio repositório, definir os checks que devem ser obrigatórios para PRs do FitControl. Não esperar gates dos outros repositórios para concluir este projeto.
+
+### Próxima sequência de trabalho — encerramento do FitControl
+
+1. Obter a decisão explícita de integração da PR #21; Ready for review não é autorização de merge.
+2. Após eventual integração autorizada, confirmar a análise da `main` e verificar novamente o apontamento do cookie.
+3. Construir a matriz de rastreabilidade de **todos os blocos funcionais já implementados**: requisitos, testes unitários/integração, banco de dados, E2E aplicável, evidências CI e pendências conhecidas. Reexecutar ou complementar somente o que tiver lacunas.
+4. Executar a validação integrada do FitControl e o checklist operacional/documental de encerramento.
+5. Validar HTTPS operacional em ambiente real antes de declarar prontidão para produção; isso é distinto da conclusão do desenvolvimento e dos testes automatizados.
+6. Encerrar formalmente o FitControl quando os critérios do próprio projeto estiverem satisfeitos.
+
+### Trabalho transversal posterior — padrão para outros projetos
+
+Depois do encerramento do FitControl, ou em uma iniciativa separada sem bloquear esse encerramento, adaptar o modelo de validação ao Checkin Offline e ao Cidadão RAG. A análise dos outros repositórios, seus project keys, métodos SonarCloud, Quality Gates e a política de importação automática não são dependências de conclusão do FitControl.
+
+**Limites de autorização:** esta consolidação não autoriza merge, mudança de proteção de branch, alteração de segredos, execução de migrations em banco persistente ou implantação em produção.
+
+
+### Evidência visual — configuração SonarCloud do FitControl (06/12/2026)
+
+Capturas fornecidas pelo responsável:
+
+**Project Information**
+- Project key: `Alex5762_academia-alunos-crud`.
+- Organization key: `alex5762`.
+
+**Project → Administration → Analysis Method**
+- Automatic Analysis: **habilitada**.
+- A tela informa que o SonarQube Cloud analisa automaticamente a branch padrão e os Pull Requests.
+- CI-based Analysis: disponível como alternativa, mas não selecionada.
+
+**Decisão registrada:** manter Automatic Analysis no FitControl e não duplicar a análise adicionando SonarScanner ao GitHub Actions. Ainda falta confirmar o método e as chaves dos projetos Checkin Offline e Cidadão RAG.
+
+
+## 22. Delimitação de escopo — encerramento do FitControl independente dos outros projetos (06/12/2026)
+
+**Decisão de planejamento confirmada pelo responsável:** o objetivo imediato é concluir e validar integralmente o FitControl. A criação/replicação de um padrão de validação para Checkin Offline e Cidadão RAG é uma iniciativa transversal separada e não pode ser pré-requisito para o encerramento do FitControl.
+
+### Caminho crítico do FitControl
+
+O FitControl será considerado concluído somente após:
+1. Resolver a PR #21 por decisão explícita de integração (sem inferir autorização a partir do estado Ready for review).
+2. Consolidar a matriz de rastreabilidade de todos os blocos funcionais que já foram implementados, sem presumir que uma pipeline verde cobre automaticamente cada requisito.
+3. Confirmar evidências para cada bloco: testes unitários, integração, banco/migrations em ambiente descartável, E2E quando aplicável, regressões e pendências conhecidas.
+4. Realizar validação integrada do sistema, revisão de segurança/acessibilidade e auditoria final.
+5. Documentar o aceite e as limitações operacionais restantes. A homologação HTTPS real é um requisito de prontidão operacional/produção, mas não deve ser confundida com a conclusão dos testes automatizados do repositório.
+
+### Fora do caminho crítico
+
+- Auditar e replicar CI, Playwright e SonarCloud no Checkin Offline.
+- Auditar e adaptar as métricas de avaliação de retrieval/groundedness no Cidadão RAG.
+- Definir a política organizacional de importação automática de novos repositórios no SonarCloud.
+- Comparar e padronizar os métodos de análise SonarCloud dos três projetos.
+
+Essas atividades pertencem à iniciativa de padrão transversal e podem começar depois que o FitControl estiver encerrado. Não adicionar como condição de aceite do FitControl.
+
+### Regra de encerramento
+
+**Nenhum outro repositório precisa estar concluído, integrado ou validado para que o FitControl seja encerrado.** O aceite será baseado exclusivamente no escopo, nos blocos implementados e nas evidências do próprio FitControl.
