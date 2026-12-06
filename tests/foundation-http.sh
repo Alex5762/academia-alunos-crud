@@ -436,7 +436,7 @@ ANON_DETAILS_CODE="$(curl -sS -o "$TMP_DIR/anon-student-details.html" -w '%{http
 LEGACY_DELETE_CODE="$(curl -sS -o "$TMP_DIR/legacy-delete.html" -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/excluir.php?id=$STUDENT_ID")"
 [[ "$LEGACY_DELETE_CODE" == "410" ]] || fail "Exclusão física deveria permanecer aposentada; recebeu $LEGACY_DELETE_CODE."
 
-if [[ "\${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
+if [[ "${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     echo "Bloco 03 HTTP - validando catálogo, contratação, cancelamento e revisão..."
 
     ANON_PLANS_CODE="$(curl -sS -o "$TMP_DIR/anon-plans.html" -w '%{http_code}' "$BASE_URL/planos.php")"
@@ -542,6 +542,68 @@ if [[ "\${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/revisoes-legado.php" -o "$TMP_DIR/block03-legacy-review.html"
     grep -Fq 'Revisão de vínculos legados' "$TMP_DIR/block03-legacy-review.html" || fail "Fila de revisão de legados não abriu."
 
+    # Fluxo HTTP positivo de decisão e retificação de vínculo legado, com evidência e auditoria.
+    LEGACY_REVIEW_ID="$(db_value "SELECT r.id FROM revisoes_legado r INNER JOIN alunos a ON a.id = r.aluno_id_origem WHERE a.email = 'migration-legacy-b@example.test' AND r.resultado_atual = 'PENDENTE_REVISAO' LIMIT 1")"
+    [[ "$LEGACY_REVIEW_ID" =~ ^[1-9][0-9]*$ ]] || fail "Revisão pendente da fixture migration-legacy-b não foi encontrada."
+
+    curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/revisoes-legado.php?filtro=pendentes&review_id=$LEGACY_REVIEW_ID" -o "$TMP_DIR/block03-legacy-review-selected.html"
+    grep -Fq 'Analisar vínculo legado' "$TMP_DIR/block03-legacy-review-selected.html" || fail "Administrador não abriu a análise do vínculo legado."
+    LEGACY_REVIEW_TOKEN="$(get_token "$TMP_DIR/block03-legacy-review-selected.html")"
+    curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar-revisao-legado.php" \
+        --data-urlencode "token=$LEGACY_REVIEW_TOKEN" \
+        --data-urlencode "review_id=$LEGACY_REVIEW_ID" \
+        --data-urlencode "resultado=VINCULO_CONFIRMADO" \
+        --data-urlencode "fonte_referencia=Contrato físico migration-legacy-b, pasta 2025" \
+        --data-urlencode "observacoes=Vigência conferida no documento legado de teste." \
+        --data-urlencode "inicio_em=2025-12-01T09:00" \
+        --data-urlencode "fim_exclusivo_em=2026-01-01T09:00" \
+        -o "$TMP_DIR/block03-legacy-review-decided.html"
+    grep -Fq 'Vínculo confirmado. O intervalo comprovado foi preservado no histórico.' "$TMP_DIR/block03-legacy-review-decided.html" || fail "Decisão HTTP de vínculo confirmado não foi concluída."
+    LEGACY_REVIEW_STATE="$(db_value "SELECT resultado_atual FROM revisoes_legado WHERE id = $LEGACY_REVIEW_ID")"
+    [[ "$LEGACY_REVIEW_STATE" == "VINCULO_CONFIRMADO" ]] || fail "A decisão HTTP não atualizou o estado da revisão."
+    LEGACY_ENROLLMENT_ID="$(db_value "SELECT matricula_id FROM revisoes_legado_eventos WHERE revisao_legado_id = $LEGACY_REVIEW_ID AND tipo_evento = 'DECISAO' ORDER BY id DESC LIMIT 1")"
+    [[ "$LEGACY_ENROLLMENT_ID" =~ ^[1-9][0-9]*$ ]] || fail "Decisão HTTP não materializou a matrícula LEGADO."
+    LEGACY_DECISION_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE usuario_id = $ADMIN_ID AND acao = 'revisao_legado_decidida' AND entidade = 'revisoes_legado' AND entidade_id = $LEGACY_REVIEW_ID")"
+    [[ "$LEGACY_DECISION_AUDIT" == "1" ]] || fail "Decisão HTTP não gerou exatamente uma auditoria geral."
+
+    curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/retificar-vigencia-legado.php?review_id=$LEGACY_REVIEW_ID" -o "$TMP_DIR/block03-legacy-rectification-form.html"
+    grep -Fq 'Retificar vigência legada' "$TMP_DIR/block03-legacy-rectification-form.html" || fail "Administrador não abriu o formulário de retificação do vínculo confirmado."
+    LEGACY_RECTIFICATION_TOKEN="$(get_token "$TMP_DIR/block03-legacy-rectification-form.html")"
+    curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar-retificacao-legado.php" \
+        --data-urlencode "token=$LEGACY_RECTIFICATION_TOKEN" \
+        --data-urlencode "review_id=$LEGACY_REVIEW_ID" \
+        --data-urlencode "enrollment_id=$LEGACY_ENROLLMENT_ID" \
+        --data-urlencode "fonte_referencia=Contrato digital migration-legacy-b, retificação 2025-12" \
+        --data-urlencode "observacoes=Correção das datas conforme nova evidência documental." \
+        --data-urlencode "inicio_em=2025-12-15T09:00:00" \
+        --data-urlencode "fim_exclusivo_em=2026-03-01T09:00:00" \
+        -o "$TMP_DIR/block03-legacy-rectified.html"
+    grep -Fq 'Retificação registrada com sucesso.' "$TMP_DIR/block03-legacy-rectified.html" || fail "Retificação HTTP positiva não foi concluída."
+    LEGACY_RECTIFIED_COUNT="$(db_value "SELECT COUNT(*) FROM matriculas WHERE id = $LEGACY_ENROLLMENT_ID AND inicio_em = '2025-12-15 12:00:00' AND fim_exclusivo_em = '2026-03-01 12:00:00' AND origem = 'LEGADO'")"
+    [[ "$LEGACY_RECTIFIED_COUNT" == "1" ]] || fail "Retificação HTTP não persistiu o intervalo convertido para UTC."
+    LEGACY_EVENT_COUNT="$(db_value "SELECT COUNT(*) FROM revisoes_legado_eventos WHERE revisao_legado_id = $LEGACY_REVIEW_ID")"
+    [[ "$LEGACY_EVENT_COUNT" == "2" ]] || fail "Decisão e retificação deveriam manter exatamente dois eventos especializados."
+    LEGACY_RECTIFICATION_EVENT="$(db_value "SELECT COUNT(*) FROM revisoes_legado_eventos WHERE revisao_legado_id = $LEGACY_REVIEW_ID AND tipo_evento = 'RETIFICACAO_VIGENCIA' AND inicio_anterior = '2025-12-01 12:00:00' AND fim_exclusivo_anterior = '2026-01-01 12:00:00' AND inicio_novo = '2025-12-15 12:00:00' AND fim_exclusivo_novo = '2026-03-01 12:00:00'")"
+    [[ "$LEGACY_RECTIFICATION_EVENT" == "1" ]] || fail "Evento especializado não preservou os intervalos anterior e novo."
+    LEGACY_RECTIFICATION_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE usuario_id = $ADMIN_ID AND acao = 'matricula_corrigida' AND entidade = 'matriculas' AND entidade_id = $LEGACY_ENROLLMENT_ID")"
+    [[ "$LEGACY_RECTIFICATION_AUDIT" == "1" ]] || fail "Retificação HTTP não gerou exatamente uma auditoria geral."
+
+    # Repetir a mesma retificação deve ser idempotente: nenhum evento ou auditoria adicional.
+    LEGACY_RECTIFICATION_REPEAT_TOKEN="$(get_token "$TMP_DIR/block03-legacy-rectified.html")"
+    curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/salvar-retificacao-legado.php" \
+        --data-urlencode "token=$LEGACY_RECTIFICATION_REPEAT_TOKEN" \
+        --data-urlencode "review_id=$LEGACY_REVIEW_ID" \
+        --data-urlencode "enrollment_id=$LEGACY_ENROLLMENT_ID" \
+        --data-urlencode "fonte_referencia=Contrato digital migration-legacy-b, retificação 2025-12" \
+        --data-urlencode "observacoes=Correção das datas conforme nova evidência documental." \
+        --data-urlencode "inicio_em=2025-12-15T09:00:00" \
+        --data-urlencode "fim_exclusivo_em=2026-03-01T09:00:00" \
+        -o "$TMP_DIR/block03-legacy-rectification-repeated.html"
+    LEGACY_EVENT_COUNT_AFTER_REPEAT="$(db_value "SELECT COUNT(*) FROM revisoes_legado_eventos WHERE revisao_legado_id = $LEGACY_REVIEW_ID")"
+    LEGACY_RECTIFICATION_AUDIT_AFTER_REPEAT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE usuario_id = $ADMIN_ID AND acao = 'matricula_corrigida' AND entidade = 'matriculas' AND entidade_id = $LEGACY_ENROLLMENT_ID")"
+    [[ "$LEGACY_EVENT_COUNT_AFTER_REPEAT" == "2" && "$LEGACY_RECTIFICATION_AUDIT_AFTER_REPEAT" == "1" ]] || fail "Retificação idêntica duplicou evento ou auditoria."
+
+
     # O perfil OPERADOR pode contratar/cancelar, mas não gerir o catálogo
     # nem visualizar/decidir/retificar vínculos legados.
     BLOCK03_OPERATOR_JAR="$TMP_DIR/block03-operator.cookies"
@@ -626,7 +688,7 @@ if [[ "\${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     OPERATOR_CANCEL_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao = 'matricula_cancelada' AND entidade = 'matriculas' AND entidade_id = $OPERATOR_ENROLLMENT_ID")"
     [[ "$OPERATOR_CANCEL_AUDIT" == "1" ]] || fail "Cancelamento do Operador não foi auditado exatamente uma vez."
 
-    echo "Bloco 03 HTTP: catálogo, contratação, snapshot, cancelamento e revisão + RBAC Operador: OK"
+    echo "Bloco 03 HTTP: catálogo, contratação, cancelamento, decisão/retificação legada positiva e RBAC Operador: OK"
 fi
 
 echo "Integração HTTP: autenticação, RBAC, CRUD, status de alunos, detalhes e auditoria: OK"
