@@ -509,3 +509,32 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 4. Manter a PR #21 em Draft até concluir a validação de implantação e a revisão humana; não realizar merge sem autorização explícita.
 
 **Limite da evidência:** os testes automatizados validam a função de detecção com cenários simulados e toda a suíte do projeto. Eles não substituem a confirmação dos cabeçalhos e do cookie na infraestrutura HTTPS/proxy real.
+
+
+## 18. Atualização de execução — validação final da PR #21 (06/12/2026)
+
+### Ajuste de compatibilidade com a regra php:S2092
+
+- Commit: `7944f1e3870bea53cf045f96ddce696e802ecbab` — `fix: expose secure session cookie flag to Sonar`.
+- Em `funcoes.php`, a configuração do cookie foi expressa pela assinatura posicional: `session_set_cookie_params(0, '/', null, $requisicaoHttps, true)`.
+- `SameSite=Lax` permanece explícito via `ini_set('session.cookie_samesite', 'Lax')`, antes de iniciar a sessão.
+- A variável `$requisicaoHttps` continua derivada de HTTPS direto ou de `X-Forwarded-Proto` recebido de proxy explicitamente confiável. Não foi introduzido `Secure=true` incondicional.
+- Motivo técnico: a implementação da regra PHP S2092 consulta o quarto argumento de `session_set_cookie_params()`; usar a assinatura posicional torna o argumento `secure` explícito para a análise estática. Referência: [CookiesSecureCheck.java](https://github.com/SonarSource/sonar-php/blob/master/php-checks/src/main/java/org/sonar/php/checks/CookiesSecureCheck.java) e [regra S2092](https://github.com/SonarSource/sonar-php/blob/master/php-checks/src/main/resources/org/sonar/l10n/php/rules/php/S2092.json).
+- A regra S2092 consta no metadata atual do analisador como tipo `VULNERABILITY` e tag `former-hotspot`. Portanto, a métrica separada `0 Security Hotspots` não deve ser usada como prova de resolução desse issue.
+
+### Validação do HEAD `7944f1e`
+
+- CI Foundation: **12/12 jobs aprovados**, execução [#1980](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47687409336).
+- Playwright E2E: **aprovado** em Chromium, Firefox e WebKit, execução [#25](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47687409342).
+- SonarCloud da PR: **Quality Gate Passed**, 0 novos issues, 0 riscos novos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- As 14 verificações reportadas no HEAD atual terminaram com sucesso.
+
+### Estado e limites da evidência
+
+- PR #21 permanece aberta em Draft; não houve merge nem alteração na `main`.
+- A `main` ainda contém a chamada anterior em array associativo; a correção está somente na branch da PR.
+- O resultado de zero novos issues na análise da PR é evidência favorável, mas não substitui a consulta individual do issue histórico no painel do SonarCloud. O acesso automatizado disponível não expôs o status individual de `php:S2092`; não marcar como Safe/Accepted nem declarar o issue histórico encerrado com base apenas no Quality Gate.
+- Após merge explicitamente autorizado, executar/confirmar uma nova análise da `main` e verificar diretamente se `php:S2092` não aparece mais em `funcoes.php`.
+- Antes de produção, ainda confirmar o `REMOTE_ADDR` real, configurar apenas os IPs exatos em `TRUSTED_PROXY_IPS`, restringir o acesso direto à origem e conferir o cookie `Secure` em HTTPS real.
+
+**Decisão:** implementação e validações automatizadas aprovadas; manter Draft até a revisão individual do issue histórico e a decisão explícita de merge. A validação HTTPS operacional permanece pendente de um ambiente real.
