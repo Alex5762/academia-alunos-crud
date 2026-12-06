@@ -92,7 +92,7 @@ foreach ($usuarios as $conta) {
             </div>
         </div>
 
-        <div class="table-scroll" tabindex="0" aria-label="Tabela de funcionários; role horizontalmente para ver todas as colunas">
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Tabela de funcionários. Use as setas esquerda e direita para rolar horizontalmente.">
             <table class="students-table accounts-table">
                 <thead>
                     <tr>
@@ -170,5 +170,6 @@ foreach ($usuarios as $conta) {
         Não é permitido desativar a própria conta, alterar o próprio perfil nem remover o último administrador ativo.
     </p>
 </main>
+<script src="table-scroll.js" defer></script>
 </body>
 </html>

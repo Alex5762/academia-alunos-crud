@@ -41,6 +41,17 @@ button:hover { background: #123c77; }
 .erros { padding: 12px 32px; background: #ffe8e8; }
 .busca { margin: 20px 0; }
 .tabela { overflow-x: auto; }
+.table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+.table-scroll:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 8px;
+}
 table { width: 100%; border-collapse: collapse; }
 caption { text-align: left; font-weight: bold; margin-bottom: 8px; }
 th, td { padding: 10px; border: 1px solid #ccd3dc; text-align: left; }

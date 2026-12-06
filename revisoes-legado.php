@@ -313,7 +313,7 @@ if ($estruturaDisponivel) {
                     <span>Os registros que correspondem a este filtro aparecerão aqui.</span>
                 </div>
             <?php } else { ?>
-                <div class="table-scroll" tabindex="0" aria-label="Tabela de revisões legadas; role horizontalmente para ver todas as colunas">
+                <div class="table-scroll" role="region" tabindex="0" aria-label="Tabela de revisões legadas. Use as setas esquerda e direita para rolar horizontalmente.">
                     <table class="students-table accounts-table legacy-review-table">
                         <thead>
                             <tr>
@@ -565,5 +565,6 @@ if ($estruturaDisponivel) {
 
     <footer class="settings-footer">FitControl · Revisão de vínculos legados</footer>
 </main>
+<script src="table-scroll.js" defer></script>
 </body>
 </html>

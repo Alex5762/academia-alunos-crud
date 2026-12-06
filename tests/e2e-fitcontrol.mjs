@@ -164,8 +164,55 @@ for (const engine of engines) {
     await page.setViewportSize({ width: 320, height: 780 });
     await assertNoGlobalOverflow(page, engine.name, "mobile estreito 320px");
 
+    // A tabela de funcionários deve ser acessível por teclado e permitir rolagem horizontal.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(baseUrl + "/usuarios.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Funcionários" }).waitFor({ timeout: 15000 });
+    const accountsRegion = page.getByRole("region", {
+      name: "Tabela de funcionários. Use as setas esquerda e direita para rolar horizontalmente.",
+      exact: true,
+    });
+    ensure(await accountsRegion.count() === 1, engine.name + ": região nomeada da tabela de funcionários ausente.");
+
+    const scrollMetrics = await accountsRegion.evaluate((element) => ({
+      tabIndex: element.tabIndex,
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      scrollLeft: element.scrollLeft,
+    }));
+    ensure(scrollMetrics.tabIndex === 0, engine.name + ": região da tabela não está na ordem de foco.");
+    ensure(scrollMetrics.scrollWidth > scrollMetrics.clientWidth, engine.name + ": tabela não oferece rolagem horizontal interna.");
+
+    await page.locator("form.account-create-form button[type='submit']").focus();
+    await page.keyboard.press("Tab");
+    const focusState = await accountsRegion.evaluate((element) => ({
+      active: document.activeElement === element,
+      outlineStyle: getComputedStyle(element).outlineStyle,
+      outlineWidth: Number.parseFloat(getComputedStyle(element).outlineWidth),
+    }));
+    ensure(focusState.active, engine.name + ": Tab não moveu o foco para a região da tabela.");
+    ensure(
+      focusState.outlineStyle !== "none" && focusState.outlineWidth >= 2,
+      engine.name + ": foco de teclado não tem indicador visual suficiente.",
+    );
+
+    await page.keyboard.press("ArrowRight");
+    const horizontalScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
+    ensure(horizontalScroll > scrollMetrics.scrollLeft, engine.name + ": seta direita não rolou a tabela horizontalmente.");
+
+    await page.keyboard.press("End");
+    const endScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
+    ensure(endScroll >= horizontalScroll, engine.name + ": tecla End não avançou a rolagem horizontal.");
+
+    await page.keyboard.press("Home");
+    const homeScroll = await accountsRegion.evaluate((element) => element.scrollLeft);
+    ensure(homeScroll === 0, engine.name + ": tecla Home não retornou a tabela ao início.");
+
+    await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
+
     ensure(pageErrors.length === 0, engine.name + ": erros JavaScript: " + pageErrors.join(" | "));
-    console.log(engine.name + ": OK — autenticação, CRUD, pesquisa, status e responsividade.");
+    console.log(engine.name + ": OK — autenticação, CRUD, pesquisa, status, responsividade e teclado.");
     await logout(page, engine.name);
   } catch (error) {
     await mkdir("test-results", { recursive: true });
