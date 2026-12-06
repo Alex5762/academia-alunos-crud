@@ -1,15 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace FitControl\\Security;
+namespace FitControl\Security;
 
 final class RequestSecurityContext
 {
     /**
      * Detects HTTPS directly or through an explicitly trusted reverse proxy.
-     *
-     * TRUSTED_PROXY_IPS contains exact IP addresses of the immediate proxies
-     * that connect to PHP. Forwarded headers from every other peer are ignored.
+     * TRUSTED_PROXY_IPS must list the exact immediate peer addresses.
      *
      * @param array<string, mixed> $server
      */
@@ -45,8 +43,7 @@ final class RequestSecurityContext
             return false;
         }
 
-        // Accept a single, canonical protocol value only. A proxy must overwrite
-        // the incoming header instead of appending client-supplied values.
+        // The proxy must overwrite, not append to, the incoming header.
         return strtolower(trim($forwardedProto)) === 'https';
     }
 }
