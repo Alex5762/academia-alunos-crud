@@ -475,3 +475,36 @@ Não integrar essas PRs apenas porque estão abertas. Revisar cada diff contra o
 5. Após ciclos estáveis, avaliar a Fase E e tornar gates obrigatórios gradualmente.
 
 **Regra de segurança mantida:** nenhum merge de PR antiga, migration em banco persistente, alteração de segredo ou mudança de proteção da branch é autorizada por este registro.
+
+
+## 17. Atualização de execução — 06/12/2026
+
+### PR #20 — acessibilidade das regiões de rolagem
+
+- Estado: **merged**.
+- Commit integrado à `main`: `142432a714485b0a42709794f6863dca3fa1f84b`.
+- Alterações: regiões acessíveis nomeadas para tabelas de planos, revisões legadas e funcionários; foco visível; rolagem horizontal por teclado com setas, Home e End.
+- CI pré-merge: 12/12 jobs aprovados, Playwright E2E em Chromium, Firefox e WebKit aprovado e SonarCloud Quality Gate Passed.
+- CI pós-merge: 12/12 jobs da CI Foundation e Playwright E2E concluídos com sucesso no commit da `main`.
+
+### PR #21 — detecção HTTPS atrás de proxy confiável
+
+- PR: [#21 — security: trust HTTPS forwarded headers only from configured proxies](https://github.com/Alex5762/academia-alunos-crud/pull/21).
+- Estado registrado: aberta em Draft; **não mesclada**.
+- Branch: `fix/security-session-cookie-trusted-proxy`.
+- Commit validado: `9a25334b0d1e54b23ceeefc294003618785ee83d`.
+- Implementação: o HTTPS direto continua reconhecido pelo servidor; `X-Forwarded-Proto` só é considerado quando o endereço `REMOTE_ADDR` corresponde exatamente a um IP listado em `TRUSTED_PROXY_IPS`. Cabeçalhos ambíguos e origens não confiáveis são rejeitados.
+- Compatibilidade: XAMPP local em HTTP não precisa definir `TRUSTED_PROXY_IPS`; em produção atrás de proxy, a lista de IPs deve ser configurada explicitamente e o proxy precisa sobrescrever o cabeçalho encaminhado.
+- CI Foundation: **12/12 jobs aprovados** ([run 1977](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677631071)).
+- Playwright: Chromium, Firefox e WebKit aprovados ([run 22](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47677631012)).
+- SonarCloud: Quality Gate Passed, 0 novos issues, 0 novos riscos de dependência e 0 novos Security Hotspots ([análise da PR #21](https://sonarcloud.io/dashboard?id=Alex5762_academia-alunos-crud&pullRequest=21)).
+- A primeira execução de CI na PR encontrou uma referência de namespace gravada com barras duplicadas em `funcoes.php`; o lint identificou o erro, a chamada foi corrigida e a execução subsequente passou. O erro não foi integrado à `main`.
+
+### Pendências remanescentes
+
+1. Confirmar em implantação HTTPS real o atributo `Secure` do cookie e o endereço efetivo visto em `REMOTE_ADDR`.
+2. Configurar `TRUSTED_PROXY_IPS` somente com os IPs exatos dos proxies que se conectam diretamente ao PHP e restringir o acesso direto à origem.
+3. Fazer a revisão formal do hotspot histórico no painel SonarCloud. O indicador de zero hotspots novos na PR #21 não comprova, por si só, que o hotspot preexistente tenha sido revisado ou encerrado.
+4. Manter a PR #21 em Draft até concluir a validação de implantação e a revisão humana; não realizar merge sem autorização explícita.
+
+**Limite da evidência:** os testes automatizados validam a função de detecção com cenários simulados e toda a suíte do projeto. Eles não substituem a confirmação dos cabeçalhos e do cookie na infraestrutura HTTPS/proxy real.
