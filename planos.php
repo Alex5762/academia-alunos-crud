@@ -532,7 +532,7 @@ function classeSituacaoPlano(string $situacao): string {
                     <span>Crie o primeiro rascunho usando o formulário acima.</span>
                 </div>
             <?php } else { ?>
-                <div class="table-scroll" tabindex="0" aria-label="Tabela de planos; role horizontalmente para ver todas as colunas">
+                <div class="table-scroll" role="region" tabindex="0" aria-label="Tabela de planos. Use as setas esquerda e direita para rolar horizontalmente.">
                     <table class="students-table accounts-table plans-table">
                         <thead>
                             <tr>
