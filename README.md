@@ -26,7 +26,7 @@ PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
 
 1. Copie o repositório para `htdocs`.
 2. Inicie Apache e MySQL.
-3. Para uma instalação nova em banco vazio, importe `banco.sql`. Se o banco já existir ou contiver dados, não importe cegamente: faça backup e inspecione o schema antes de decidir como aplicar as migrations; siga o checklist em `docs/pre-merge-checklist-bloco-01-2026-11-24.md`.
+3. Para uma instalação nova em banco vazio, importe `banco.sql`. Se o banco já existir ou contiver dados, não importe cegamente: faça backup e inspecione o schema antes de decidir como aplicar as migrations; siga o runbook atualizado em `docs/runbook-homologacao-xampp-fitcontrol.md`.
 4. Copie `config/database.local.example.php` para `config/database.local.php` e ajuste host, porta, banco, usuário e senha. O arquivo local real é ignorado pelo Git.
 5. Execute as migrations, nesta ordem, pelo terminal na raiz do projeto:
    - `database/migrations/001_authentication_audit.sql`
@@ -56,7 +56,7 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 - **Banco existente:** não trate a sequência de instalação nova como atualização automática. Antes de importar qualquer SQL ou executar migrations em banco com dados, faça backup completo e inspecione tabelas, colunas, índices e triggers. Não repita migrations parcialmente executadas.
 - **Engine de alunos:** a migration 005 cria chaves estrangeiras que referenciam `alunos`; confirme que essa tabela usa InnoDB antes de aplicá-la. Consulte `SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos';`. Se o mecanismo não for InnoDB, interrompa a instalação e planeje a conversão com backup e janela controlada; não tente contornar removendo as FKs.
 - **Perfis herdados:** a migration `007_administrative_roles.sql` atribui `ADMINISTRADOR` às contas que já existiam em `usuarios` quando a coluna é criada. Antes de abrir o sistema a usuários reais, revise individualmente essas contas e reduza os perfis que não devam ser administrativos, usando o fluxo autorizado da aplicação para preservar a auditoria. Em instalação nova, registre que não havia contas preexistentes antes do provisionamento.
-- **Prontidão:** use o runbook e o checklist acima para backup, sequência das migrations, inicialização da cadeia de auditoria, provisionamento CLI e smoke tests. CI verde não substitui esses passos no banco local/de destino.
+- **Prontidão:** use `docs/runbook-homologacao-xampp-fitcontrol.md` como procedimento operacional atual para backup, diagnóstico somente leitura, sequência segura das migrations, inicialização da cadeia de auditoria, provisionamento CLI e smoke tests. O checklist `docs/pre-merge-checklist-bloco-01-2026-11-24.md` é um registro histórico de integração e não deve ser usado como sequência atual de implantação. CI verde não substitui esses passos no banco local/de destino.
 
 > A migration 008 instala triggers que impedem inserções diretas na tabela de auditoria. Depois dela, eventos devem ser escritos pelo serviço transacional da aplicação. Por isso, o marcador histórico precisa ser criado antes de aplicar essa migration.
 
