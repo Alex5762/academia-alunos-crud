@@ -624,12 +624,12 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 | Corrigir o uso de `autofocus` e o teste shell | Concluído e integrado pela PR #16 |
 | Validar acessibilidade/teclado nos contêineres com rolagem | Concluído e integrado pela PR #20 |
 | Corrigir detecção HTTPS, cookie `Secure` e confiança explícita em proxy | Implementado e validado na PR #21; aguarda integração |
-| Confirmar project keys e método de análise nos três projetos SonarCloud | FitControl confirmado: chaves registradas e Automatic Analysis habilitada; Checkin Offline e Cidadão RAG ainda pendentes |
-| Confirmar se “Automatically import new GitHub repositories” deve permanecer habilitado | Pendente de decisão no painel |
-| Registrar linha de base do Quality Gate dos três projetos e observar ciclos estáveis | Parcial: FitControl tem check SonarCloud aprovando a PR #21; os demais projetos precisam de conferência individual |
+| Confirmar project key e método de análise do FitControl | Concluído: `Alex5762_academia-alunos-crud`, organização `alex5762`, Automatic Analysis habilitada |
+| Decidir a política organizacional de importação automática de novos repositórios | Trabalho transversal; não bloqueia o encerramento do FitControl |
+| Registrar linha de base do Quality Gate do FitControl e observar ciclos estáveis | Parcial/concluído para o fluxo atual: SonarCloud publica check e a PR #21 recebeu Quality Gate Passed; a decisão de exigir gates será tratada no escopo do FitControl |
 | Homologar cookie `Secure`, `REMOTE_ADDR` e `TRUSTED_PROXY_IPS` em HTTPS real | Pendente de ambiente de implantação |
 
-**Leitura da Fase A:** as correções de código e automação estão praticamente consolidadas; o fechamento depende da integração autorizada da PR #21 e das decisões/configurações SonarCloud ainda não verificadas. A homologação HTTPS real permanece uma etapa operacional pré-produção, não algo que CI simulado possa comprovar.
+**Leitura da Fase A:** no escopo do FitControl, as correções de código e automação estão praticamente consolidadas; o fechamento depende da decisão autorizada sobre a PR #21, da validação de todos os blocos funcionais e da auditoria final do próprio sistema. A configuração SonarCloud do FitControl está identificada. A homologação HTTPS real é uma pendência operacional pré-produção. A configuração SonarCloud dos demais repositórios e a política organizacional de importação automática pertencem ao trabalho transversal e não condicionam o encerramento deste projeto.
 
 ### Fase B — Playwright no FitControl
 
@@ -648,19 +648,24 @@ Esta seção é o estado de referência mais recente para a sequência das Fases
 
 ### Fase D — replicação nos outros projetos
 
-**Não iniciada.** Próxima atividade após estabilizar a implementação do padrão no FitControl: auditar individualmente Checkin Offline (incluindo PL/SQL) e Cidadão RAG (incluindo métricas de retrieval/groundedness). Não copiar workflows indiscriminadamente.
+**Fora do caminho crítico de encerramento do FitControl.** Esta fase representa a iniciativa separada de reaproveitar o padrão de validação nos outros repositórios. Quando for iniciada, auditar individualmente Checkin Offline (PWA/API em TypeScript, PostgreSQL e Redis, com foco no funcionamento offline, sincronização e conflitos) e Cidadão RAG (com foco em retrieval/groundedness). Não copiar workflows indiscriminadamente. Nenhuma entrega desses projetos é pré-requisito para concluir o FitControl.
 
 ### Fase E — gates obrigatórios
 
-**Não iniciada.** Observar múltiplos ciclos reais e revisar falsos positivos antes de tornar CI, E2E ou Quality Gate obrigatórios na proteção da branch.
+**Pendente no escopo do FitControl.** Após estabilizar os ciclos do próprio repositório, definir os checks que devem ser obrigatórios para PRs do FitControl. Não esperar gates dos outros repositórios para concluir este projeto.
 
-### Próxima sequência de trabalho
+### Próxima sequência de trabalho — encerramento do FitControl
 
-1. Aguardar a decisão explícita de integração da PR #21; Ready for review não é autorização de merge.
-2. Conferir no painel SonarCloud os project keys, o método de análise ativo e a opção de importação automática. Registrar a decisão do responsável.
-3. Depois da integração autorizada, confirmar a análise da `main` e que o issue de cookie não reaparece.
-4. Validar HTTPS operacional em ambiente real antes de produção.
-5. Avançar para a Fase D com auditoria independente do Checkin Offline e do Cidadão RAG.
+1. Obter a decisão explícita de integração da PR #21; Ready for review não é autorização de merge.
+2. Após eventual integração autorizada, confirmar a análise da `main` e verificar novamente o apontamento do cookie.
+3. Construir a matriz de rastreabilidade de **todos os blocos funcionais já implementados**: requisitos, testes unitários/integração, banco de dados, E2E aplicável, evidências CI e pendências conhecidas. Reexecutar ou complementar somente o que tiver lacunas.
+4. Executar a validação integrada do FitControl e o checklist operacional/documental de encerramento.
+5. Validar HTTPS operacional em ambiente real antes de declarar prontidão para produção; isso é distinto da conclusão do desenvolvimento e dos testes automatizados.
+6. Encerrar formalmente o FitControl quando os critérios do próprio projeto estiverem satisfeitos.
+
+### Trabalho transversal posterior — padrão para outros projetos
+
+Depois do encerramento do FitControl, ou em uma iniciativa separada sem bloquear esse encerramento, adaptar o modelo de validação ao Checkin Offline e ao Cidadão RAG. A análise dos outros repositórios, seus project keys, métodos SonarCloud, Quality Gates e a política de importação automática não são dependências de conclusão do FitControl.
 
 **Limites de autorização:** esta consolidação não autoriza merge, mudança de proteção de branch, alteração de segredos, execução de migrations em banco persistente ou implantação em produção.
 
@@ -679,3 +684,30 @@ Capturas fornecidas pelo responsável:
 - CI-based Analysis: disponível como alternativa, mas não selecionada.
 
 **Decisão registrada:** manter Automatic Analysis no FitControl e não duplicar a análise adicionando SonarScanner ao GitHub Actions. Ainda falta confirmar o método e as chaves dos projetos Checkin Offline e Cidadão RAG.
+
+
+## 22. Delimitação de escopo — encerramento do FitControl independente dos outros projetos (06/12/2026)
+
+**Decisão de planejamento confirmada pelo responsável:** o objetivo imediato é concluir e validar integralmente o FitControl. A criação/replicação de um padrão de validação para Checkin Offline e Cidadão RAG é uma iniciativa transversal separada e não pode ser pré-requisito para o encerramento do FitControl.
+
+### Caminho crítico do FitControl
+
+O FitControl será considerado concluído somente após:
+1. Resolver a PR #21 por decisão explícita de integração (sem inferir autorização a partir do estado Ready for review).
+2. Consolidar a matriz de rastreabilidade de todos os blocos funcionais que já foram implementados, sem presumir que uma pipeline verde cobre automaticamente cada requisito.
+3. Confirmar evidências para cada bloco: testes unitários, integração, banco/migrations em ambiente descartável, E2E quando aplicável, regressões e pendências conhecidas.
+4. Realizar validação integrada do sistema, revisão de segurança/acessibilidade e auditoria final.
+5. Documentar o aceite e as limitações operacionais restantes. A homologação HTTPS real é um requisito de prontidão operacional/produção, mas não deve ser confundida com a conclusão dos testes automatizados do repositório.
+
+### Fora do caminho crítico
+
+- Auditar e replicar CI, Playwright e SonarCloud no Checkin Offline.
+- Auditar e adaptar as métricas de avaliação de retrieval/groundedness no Cidadão RAG.
+- Definir a política organizacional de importação automática de novos repositórios no SonarCloud.
+- Comparar e padronizar os métodos de análise SonarCloud dos três projetos.
+
+Essas atividades pertencem à iniciativa de padrão transversal e podem começar depois que o FitControl estiver encerrado. Não adicionar como condição de aceite do FitControl.
+
+### Regra de encerramento
+
+**Nenhum outro repositório precisa estar concluído, integrado ou validado para que o FitControl seja encerrado.** O aceite será baseado exclusivamente no escopo, nos blocos implementados e nas evidências do próprio FitControl.
