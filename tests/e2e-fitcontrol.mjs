@@ -305,14 +305,9 @@ for (const engine of engines) {
       await page.getByRole("status").filter({
         hasText: "Retificação registrada com sucesso.",
       }).waitFor({ timeout: 15000 });
-      ensure(
-        (await page.locator('input[name="inicio_em"]').inputValue()).startsWith("2025-12-15T09:00"),
-        "Chromium: início retificado não permaneceu exibido na tela.",
-      );
-      ensure(
-        (await page.locator('input[name="fim_exclusivo_em"]').inputValue()).startsWith("2026-03-01T09:00"),
-        "Chromium: fim exclusivo retificado não permaneceu exibido na tela.",
-      );
+      const currentPeriod = page.locator(".legacy-rectification-current-period");
+      await currentPeriod.getByText("15/12/2025 09:00:00", { exact: true }).waitFor();
+      await currentPeriod.getByText("01/03/2026 09:00:00", { exact: true }).waitFor();
       console.log("Chromium: OK — decisão e retificação de vínculo legado.");
     }
 
