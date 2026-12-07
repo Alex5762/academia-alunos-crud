@@ -286,3 +286,22 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Limite: `CREATE TABLE IF NOT EXISTS` não altera a engine de tabelas já existentes; a mudança vale para novas criações do schema base. Nenhuma conversão de banco persistente foi executada.
 
 **Estado:** melhoria de robustez do schema base integrada e validada automaticamente. A homologação manual/infraestrutura descrita nas seções anteriores continua pendente e não é substituída por esta CI.
+
+
+## 27. Reconciliação documental e estado integrado — 07/12/2026
+
+- PR [#28](https://github.com/Alex5762/academia-alunos-crud/pull/28) e PR [#29](https://github.com/Alex5762/academia-alunos-crud/pull/29) integradas à `main`.
+- Commit atual da `main`: `84bb12bf5db507b40797841b106605c5ed9b9dc7` (squash merge da PR #29; pai `6630add7f8526faea4d4ac4a2dee8646a1e07853`).
+- A PR #29 reconciliou o README e o checkpoint do Bloco 03 com o merge da PR #12 e documentou a cobertura automatizada da migration 016 em bancos descartáveis.
+- CI pós-merge da PR #29: **14/14 checks aprovados**, incluindo SonarCloud, qualidade/testes PHP, proteção Apache, integração HTTP, migrations e persistência em MySQL 8.0/MariaDB 10.11 e Playwright em Chromium/Firefox/WebKit.
+- As PRs antigas #8 e #13 foram fechadas sem merge por conterem documentação histórica superada ou redundante. A PR #1 permanece Draft como referência histórica; não foi integrada.
+
+### Pendências operacionais preservadas
+
+- A CI da migration 016 em bancos descartáveis não equivale à aplicação ou homologação dessa migration em banco persistente da VM ou do notebook.
+- A instalação limpa/inspeção da VM Muse documentada na seção 25 continua limitada às migrations 001–008 e 015; a migration 016 não foi aplicada naquele ciclo.
+- Permanecem pendentes os smoke tests manuais dos Blocos 01/02, a homologação HTTPS/proxy real e qualquer eventual preflight/aplicação controlada da migration 016 em banco existente.
+- A VM descartável não comprova compatibilidade com MariaDB 10.4.32 nem representa o banco pessoal Windows/XAMPP.
+- Não converter tabelas existentes automaticamente: `CREATE TABLE IF NOT EXISTS` e a declaração `ENGINE=InnoDB` no schema base não alteram a engine de tabelas já criadas.
+
+**Estado:** código e documentação citados estão integrados e a CI pós-merge está aprovada. O aceite operacional completo continua pendente das verificações de ambiente real, backup, inspeção, preflight e smoke tests descritos nesta matriz.

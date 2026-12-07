@@ -89,17 +89,15 @@ Não executar nesta retomada:
 
 Esses itens foram excluídos ou não realizados no relatório de 06/12/2026. Não os marque como concluídos, não os reexecute por conta própria e não amplie o escopo sem decisão explícita.
 
-## 7. Próxima melhoria técnica identificada
+## 7. Melhoria técnica de InnoDB — concluída na PR #27
 
-O arquivo `banco.sql` cria a tabela `alunos` sem declarar o mecanismo. Na VM, o resultado foi InnoDB porque esse era o engine padrão do MariaDB. A migration 005 depende de FKs e precisa de InnoDB.
+A recomendação histórica desta seção foi implementada e integrada à `main` pela PR [#27](https://github.com/Alex5762/academia-alunos-crud/pull/27), merge commit `3438d21f4aeb628b70a79bb411ae1aa50c110e28`.
 
-Melhoria recomendada em PR isolada:
-1. Declarar explicitamente `ENGINE=InnoDB` na criação de `alunos` em `banco.sql`.
-2. Acrescentar ou ajustar teste automatizado da CI para verificar o engine da tabela base.
-3. Executar a CI completa em banco descartável.
-4. Revisar o diff e pedir autorização antes do merge.
+- `banco.sql` declara explicitamente `ENGINE=InnoDB` na criação da tabela `alunos`.
+- `tests/migration-block-03.sh` verifica `information_schema.TABLES.ENGINE = InnoDB` logo após importar o schema base.
+- A CI da PR #27 e a CI pós-merge foram aprovadas com 14/14 checks cada, em MySQL 8.0 e MariaDB 10.11.
 
-Essa melhoria ainda não foi implementada neste documento e não deve ser aplicada diretamente ao banco existente.
+**Limite importante:** a declaração vale para novas criações do schema base. `CREATE TABLE IF NOT EXISTS` não converte a engine de tabelas já existentes. Nenhuma conversão de banco persistente foi executada. Não reaplique schema ou migrations ao banco existente para tentar corrigir a engine; faça primeiro backup verificável, inventário e plano específico de migração.
 
 ## 8. Critério de conclusão
 
