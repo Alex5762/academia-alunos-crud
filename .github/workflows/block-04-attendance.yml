@@ -80,4 +80,5 @@ jobs:
           php -l src/Domain/Attendance/AttendanceCheckinService.php
           php -l checkins.php
           php -l registrar-checkin.php
-          php tests/database-attendance-checkin.php\n          php tests/database-attendance-concurrency.php
+          php tests/database-attendance-checkin.php
+          php tests/database-attendance-concurrency.php
