@@ -105,4 +105,15 @@ foreach ($todosAlunos as $aluno) { ?><option value="<?= (int) $aluno['id'] ?>" <
 <td><a href="detalhes-aluno.php?id=<?= (int) $registro['aluno_id'] ?>"><?= escapar($registro['aluno_nome']) ?></a></td>
 <td>#<?= (int) $registro['matricula_id'] ?></td><td><?= escapar($registro['responsavel_nome']) ?></td></tr>
 <?php } ?></tbody></table></div><p class="field-hint">Exibindo até 100 registros, do mais recente para o mais antigo.</p><?php } ?>
-</section></main></body></html>
+</section></main>
+<script>
+document.querySelectorAll('.attendance-table-wrap[role="region"]').forEach((region) => {
+    region.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        region.scrollBy({ left: direction * 80, behavior: 'auto' });
+    });
+});
+</script>
+</body></html>
