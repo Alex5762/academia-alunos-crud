@@ -1,19 +1,20 @@
 # Bloco 04 — Frequência e check-in
 
-**Estado:** implementação e CI automatizada aprovadas; inspeção visual/manual pendente (PR Draft).  
-**Base:** `main` após PR #30.  
+**Estado:** implementação e CI automatizada aprovadas; homologação HTTP/manual na VM Muse aprovada com ressalvas; inspeção visual em navegador real ainda pendente. PR #31 permanece Draft e sem merge.  
+**Branch:** \`feat/bloco-04-frequencia-main\`  
+**HEAD homologado na VM:** \`d8416a4548708c057874068a8ffd9db2e0e8cf3c\`  
+**Base:** \`main\` após PR #30 (\`0bdc295322c9aaa504d40bf6a5e0ca701f1b4109\`).  
 **Objetivo:** recuperar o módulo de frequência da PR histórica #1 de forma isolada, preservando a linha de base integrada dos Blocos 01–03.
 
 ## Escopo incluído nesta branch
 
-- Migration 009: tabela `checkins`, FKs para aluno/matrícula/usuário, índices de consulta e chave única por aluno/data civil.
-- Serviço `AttendanceCheckinService`: elegibilidade de aluno ativo, exatamente uma matrícula vigente, data civil `America/Sao_Paulo`, instante UTC, bloqueio transacional e auditoria SHA-256 na mesma transação.
-- Endpoint POST protegido por autenticação, RBAC `attendance.register` e CSRF.
-- Página `checkins.php`: indicadores de hoje/mês, registro manual, filtros de período/aluno e histórico limitado a 100 registros.
-- CSS isolado em `attendance.css`; o `style.css` existente não é substituído.
-- Link condicional para frequência na navegação atual, conforme `attendance.view`.
-- Preparação de banco descartável e testes de domínio/persistência em MySQL 8.0 e MariaDB 10.11.
-- Teste concorrente com dois processos PHP independentes disputando check-in do mesmo aluno/dia.
+- Migration 009: tabela \`checkins\`, FKs para aluno/matrícula/usuário, índices de consulta e chave única por aluno/data civil.
+- Serviço \`AttendanceCheckinService\`: elegibilidade de aluno ativo, exatamente uma matrícula vigente, data civil \`America/Sao_Paulo\`, instante UTC, bloqueio transacional e auditoria SHA-256 na mesma transação.
+- Endpoint POST protegido por autenticação, RBAC \`attendance.register\` e CSRF.
+- Página \`checkins.php\`: indicadores de hoje/mês, registro manual, filtros de período/aluno e histórico.
+- CSS isolado em \`attendance.css\`; o \`style.css\` existente não é substituído.
+- Link condicional para frequência na navegação atual, conforme \`attendance.view\`.
+- Testes automatizados de banco, domínio, concorrência e integração HTTP em ambientes descartáveis.
 
 ## Segurança e integridade
 
@@ -21,37 +22,81 @@
 - A elegibilidade é reavaliada dentro da transação.
 - A trava do aluno serializa check-ins concorrentes para o mesmo aluno.
 - A chave única no banco é a última barreira contra duplicidade diária.
-- O evento `checkin_registrado` e o check-in participam da mesma transação; falha na auditoria deve reverter a presença.
-- Não são criados dados ou matrículas reais. A suíte usa somente banco descartável.
+- O evento \`checkin_registrado\` e o check-in participam da mesma transação; falha na auditoria deve reverter a presença.
+- Os testes e a homologação na VM usam somente banco descartável e dados fictícios.
+- Nenhuma alteração foi feita no XAMPP ou em banco pessoal do Joseph.
 
-## Preparação da suíte
+## Preparação da suíte automatizada
 
-O script `tests/prepare-attendance-test-database.sh` cria um schema limpo e aplica a sequência de migrations 001–008, 015, 016 e 009, incluindo a carga legada e inicialização da cadeia. Ele **não é script de atualização** e não deve ser executado sobre banco persistente.
+O script \`tests/prepare-attendance-test-database.sh\` prepara um schema limpo e aplica a sequência de migrations 001–008, 015, 016 e 009, incluindo carga legada e inicialização da cadeia. Ele **não é script de atualização** e não deve ser executado sobre banco persistente.
 
-A migration 016 é aplicada somente no banco descartável para reproduzir a base atual da `main`. Não altera o escopo funcional do Bloco 04.
+A execução de homologação manual na VM Muse **não usou esse script**. Foi feita instalação limpa no banco descartável, com \`banco.sql\`, migrations 001–008, 015 e 009. A migration 016 **não foi aplicada** nesse banco.
 
-## Testes automatizados executados
+## CI automatizada — HEAD \`d8416a4548708c057874068a8ffd9db2e0e8cf3c\`
 
-- Sintaxe PHP do serviço, página e endpoint.
-- Migration 009 em MySQL 8.0 e MariaDB 10.11.
-- Aluno inativo, sem matrícula, matrícula futura/vencida/cancelada, múltiplas matrículas e aluno inexistente.
-- Duplicidade no mesmo dia e novo check-in em dia seguinte.
-- Conversão UTC e virada do dia civil local.
-- Rollback do check-in se a cadeia de auditoria falhar.
-- Integridade final da cadeia de auditoria.
-- Concorrência real entre dois processos PHP e duas conexões PDO.
+Verificação atualizada em 2026-12-07:
 
-### Resultado confirmado no HEAD `a438b1f7bd9ecf415dcbd22cda922e9156e4a733`\n\n- Workflow `FitControl Block 04 — Attendance`, execução #16: 3/3 jobs aprovados (MySQL 8.0, MariaDB 10.11 e integração HTTP autenticada).\n- Workflow `CI - Foundation authentication and security`, execução #2027: aprovado.\n- Workflow `Playwright E2E`, execução #72 no HEAD `a438b1f`: aprovado para a suíte E2E existente. Na execução #73, após atualização documental, Chromium passou, mas Firefox falhou em um cenário legado de reativação de aluno (`aluno reativado não voltou à lista de ativos`). A repetição do job concluiu com sucesso na execução #74, junto com os workflows do Bloco 04 e da fundação. A falha não se reproduziu na repetição; não há evidência suficiente para atribuir causa definitiva. Isso não substitui inspeção visual dedicada da nova tela de frequência.\n- Não foram usados resultados históricos da PR #1 como evidência.
+- **FitControl Block 04 — Attendance**, execução #20: sucesso, 3/3 jobs. Cobertura de banco MariaDB 10.11, banco MySQL 8.0 e integração HTTP autenticada.
+- **CI - Foundation authentication and security**, execução #2030: sucesso em todos os jobs retornados. Inclui qualidade PHP, segurança/fundação, testes de banco, migrations e fluxos HTTP dos blocos anteriores.
+- **Playwright E2E**, execução #75: job de navegador concluído com sucesso para a suíte E2E existente (Chromium, Firefox e WebKit).
 
-## Pendências antes do aceite
+**Limite da evidência Playwright:** a suíte E2E existente não percorre diretamente a tela nova \`checkins.php\`. O sucesso do run #75 não substitui uma inspeção visual/renderizada do Bloco 04. A falha isolada do Firefox no run #73 foi repetida com sucesso no run #74; o run #75 no HEAD atual também passou. Não há evidência suficiente para atribuir causa definitiva à falha isolada anterior.
 
-- Revisar o resultado da CI desta PR e corrigir qualquer falha.
-- Validar fluxo HTTP completo (login, permissão, CSRF, POST, redirect e histórico) em banco descartável.
-- Adicionar cobertura E2E visual nos navegadores, se a infraestrutura atual do projeto permitir sem duplicar workflows.
-- Fazer inspeção visual/manual na VM Muse ou ambiente descartável equivalente; XAMPP no notebook não é requisito.
+## Homologação na VM Muse — 2026-12-07
+
+**Ambiente:** Ubuntu 24.04.5 LTS, PHP 8.2.36, MariaDB 10.11.14 e Apache 2.4.58. O código da aplicação foi servido pelo servidor embutido do PHP em \`127.0.0.1:8080\`; o Apache estava no ar, mas servia o docroot padrão, não a árvore do projeto. Nenhuma porta pública ou túnel foi usado.
+
+**Banco:** \`academia_alunos\`, descartável, criado na VM e com isolamento validado. A instalação foi feita com \`banco.sql\`, migrations 001–008, 015 e 009. A 009 foi inspecionada antes da aplicação. A migration 016 não foi aplicada. O schema terminou com 13 tabelas, todas InnoDB; a tabela \`checkins\` tinha a UNIQUE \`uq_checkins_aluno_data_local\`, três índices e três FKs. A cadeia de auditoria permaneceu íntegra.
+
+**Método:** fluxos HTTP foram percorridos com \`curl\`, preservando cookies de sessão e tokens CSRF e seguindo redirects. Isso valida respostas, rotas e persistência; não equivale a renderização visual por navegador.
+
+### Resultado da homologação HTTP/manual
+
+| Métrica | Resultado |
+|---|---:|
+| Itens do checklist | 26 |
+| Aprovados | 20 |
+| Reprovados | 0 |
+| Pendentes | 6 |
+| Requisições HTTP | 80 |
+| Respostas 500 | 0 |
+| Links internos verificados | 7/7 com HTTP 200 |
+| Eventos de auditoria ao final | 19, cadeia íntegra |
+
+**Cenários aprovados:**
+
+- Tela \`checkins.php\` retorna HTTP 200 para administrador e operador; usuário anônimo é redirecionado ao login.
+- Registro de check-in pelo administrador e pelo operador, com persistência e evento de auditoria.
+- Aluno inexistente e aluno inativo são rejeitados; ausência de matrícula vigente impede a elegibilidade.
+- Duplicidade é rejeitada na aplicação com mensagem clara e diretamente no banco pela UNIQUE \`uq_checkins_aluno_data_local\`.
+- Histórico confere com as linhas do banco; conversão de UTC para \`America/Sao_Paulo\` foi verificada.
+- Filtros por período e aluno funcionam; entradas inválidas retornam HTTP 400.
+- POST anônimo redireciona para login; GET no endpoint POST retorna 405; CSRF ausente ou inválido retorna 403.
+- Nenhum erro PHP visível nas respostas, nenhum HTTP 500 e nenhum erro inesperado nos logs durante os testes.
+- A cadeia de auditoria terminou íntegra, com 19 eventos.
+
+### Pendências e limites da homologação manual
+
+1. **Inspeção visual desktop:** pendente. O teste usou \`curl\`; não houve navegador renderizando pixels/layout.
+2. **Inspeção visual mobile:** pendente. O User-Agent mobile e os assets/viewport foram conferidos por HTTP, mas não houve renderização real em dispositivo/navegador.
+3. **Legibilidade e hierarquia visual:** pendente pela mesma limitação.
+4. **Erros JavaScript em execução:** pendente; não houve navegador executando o JavaScript da página.
+5. **Usuário sem \`attendance.view\` e usuário sem \`attendance.register\`:** dois casos pendentes, pois a matriz RBAC atual concede ambas as permissões a ADMINISTRADOR, GESTOR e OPERADOR. Não existe perfil legítimo atual sem essas permissões; é uma limitação do desenho atual, não defeito funcional demonstrado.
+6. **Perfil GESTOR via HTTP:** pendente. A matriz concede as mesmas permissões de frequência que ao OPERADOR, mas não houve login HTTP como GESTOR nesta rodada.
+
+A homologação confirma os fluxos HTTP e persistência verificados, mas não permite declarar a interface visual completamente homologada.
+
+## Pendências antes do aceite final
+
+- Realizar inspeção real da tela em navegador desktop e mobile, incluindo legibilidade, layout responsivo e console JavaScript.
+- Decidir se é necessário testar o perfil GESTOR por HTTP nesta etapa.
+- Manter documentado que testes negativos de permissões não são alcançáveis com a matriz de perfis atual; qualquer novo perfil ou mudança de autorização é decisão de produto.
+- Fazer revisão final do diff e dos checks após as atualizações documentais.
 - Não aplicar migration 009 em banco persistente sem backup verificável, inventário de schema/engine/índices e autorização explícita.
 - Não mesclar a PR sem aprovação explícita.
 
 ## Limites
 
 Este incremento é check-in manual; não inclui leitor biométrico, QR code, catraca, geolocalização, controle de acesso físico ou sincronização offline. A integração do Bloco 04 nesta PR não declara os Blocos 05–07 integrados. A PR histórica #1 permanece sem merge.
+
+A homologação na VM não prova compatibilidade com o XAMPP do Joseph nem com MariaDB 10.4.32. O estado do banco local dele continua desconhecido e deve ser inspecionado na própria máquina, com backup verificável antes de qualquer alteração.
