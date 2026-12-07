@@ -210,6 +210,87 @@ for (const engine of engines) {
     }).waitFor();
     await page.getByText(/Cancelada em/).waitFor();
 
+    // Bloco 04 — criar uma matrícula vigente iniciando no instante atual.
+    await page.goto(baseUrl + "/planos.php?nova_matricula=1", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Nova matrícula" }).waitFor({ timeout: 15000 });
+    await page.locator("#matricula-aluno").selectOption(enrollmentStudentId);
+    await page.locator("#matricula-plano").selectOption(enrollmentPlanId);
+    const todayStartDate = await page.locator("#matricula-data-inicio").getAttribute("min");
+    ensure(Boolean(todayStartDate), engine.name + ": data mínima para matrícula vigente não foi informada.");
+    await page.locator("#matricula-data-inicio").fill(todayStartDate);
+    await page.locator("#matricula-hora-inicio").fill("");
+    await page.getByRole("button", { name: "Confirmar matrícula" }).click();
+    await page.getByRole("heading", { name: editedName, exact: true }).waitFor({ timeout: 15000 });
+    await page.getByRole("status").filter({ hasText: "Matrícula #" }).waitFor();
+
+    // Bloco 04 — validar a tela de frequência no navegador real.
+    const attendanceResponse = await page.goto(baseUrl + "/checkins.php", { waitUntil: "domcontentloaded" });
+    ensure(attendanceResponse?.ok(), engine.name + ": tela de frequência não abriu.");
+    await page.getByRole("heading", { name: "Frequência", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Registrar entrada" }).waitFor();
+    await page.getByRole("heading", { name: "Histórico de presenças" }).waitFor();
+    const attendanceOption = page.locator("#checkin-aluno option").filter({ hasText: editedName });
+    ensure(await attendanceOption.count() === 1, engine.name + ": aluno com matrícula vigente não apareceu no seletor de frequência.");
+    await page.locator("#checkin-aluno").selectOption(enrollmentStudentId);
+    await page.getByRole("button", { name: "Confirmar check-in" }).click();
+    await page.getByRole("status").filter({ hasText: "Check-in #" }).waitFor();
+    const attendanceRow = page.locator(".attendance-table-wrap tbody tr").filter({ hasText: editedName });
+    ensure(await attendanceRow.count() === 1, engine.name + ": check-in não apareceu exatamente uma vez no histórico.");
+    const attendanceCounters = await page.locator(".attendance-stat strong").allTextContents();
+    ensure(attendanceCounters.length === 2 && attendanceCounters.every((value) => Number(value) >= 1),
+      engine.name + ": indicadores de hoje/mês não refletiram o check-in.");
+    ensure(await page.locator('link[rel="stylesheet"][href="attendance.css"]').count() === 1,
+      engine.name + ": CSS isolado de frequência não foi carregado.");
+    const attendanceCss = await page.locator(".attendance-table-wrap").evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    ensure(attendanceCss.overflowX === "auto" || attendanceCss.overflowX === "scroll",
+      engine.name + ": histórico não possui rolagem horizontal interna.");
+    await page.getByText("Em telas estreitas, deslize a tabela horizontalmente para consultar todas as colunas.").waitFor();
+    const attendanceRegion = page.getByRole("region", {
+      name: "Histórico de check-ins. Use as setas esquerda e direita para rolar horizontalmente.",
+      exact: true,
+    });
+    ensure(await attendanceRegion.count() === 1, engine.name + ": região acessível do histórico ausente.");
+    ensure(pageErrors.length === 0, engine.name + ": erros JavaScript na tela de frequência: " + pageErrors.join(" | "));
+
+    await mkdir("test-results", { recursive: true });
+    await page.screenshot({ path: "test-results/attendance-" + engine.slug + "-desktop.png", fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertNoGlobalOverflow(page, engine.name, "frequência mobile 390px");
+    const mobileAttendanceRegion = page.getByRole("region", {
+      name: "Histórico de check-ins. Use as setas esquerda e direita para rolar horizontalmente.",
+      exact: true,
+    });
+    const mobileAttendanceMetrics = await mobileAttendanceRegion.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    ensure(mobileAttendanceMetrics.scrollWidth > mobileAttendanceMetrics.clientWidth,
+      engine.name + ": histórico mobile não tem conteúdo horizontal excedente para testar teclado.");
+    const initialAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
+    await mobileAttendanceRegion.focus();
+    await page.keyboard.press("ArrowRight");
+    const rightAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
+    ensure(rightAttendanceScroll > initialAttendanceScroll,
+      engine.name + ": seta direita não percorre as colunas do histórico em mobile.");
+    await page.keyboard.press("ArrowLeft");
+    ensure(await mobileAttendanceRegion.evaluate((element) => element.scrollLeft) === 0,
+      engine.name + ": seta esquerda não retorna ao início do histórico mobile.");
+    const mobileAttendanceWidth = await page.locator(".attendance-table-wrap").evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      overflowX: getComputedStyle(element).overflowX,
+    }));
+    ensure(mobileAttendanceWidth.scrollWidth >= mobileAttendanceWidth.clientWidth,
+      engine.name + ": histórico mobile não manteve área rolável.");
+    await page.screenshot({ path: "test-results/attendance-" + engine.slug + "-mobile.png", fullPage: true });
+    await page.setViewportSize({ width: 320, height: 780 });
+    await assertNoGlobalOverflow(page, engine.name, "frequência mobile estreito 320px");
+    console.log(engine.name + ": OK — Bloco 04: matrícula vigente, registro de check-in, histórico, indicadores e layout desktop/mobile.");
+
     // Retornar à listagem antes dos cenários de responsividade da tabela de alunos.
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
