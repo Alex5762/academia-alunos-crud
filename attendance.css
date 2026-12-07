@@ -8,7 +8,8 @@
 .attendance-form label, .attendance-filter-form label { display: block; margin-bottom: .35rem; font-weight: 600; }
 .attendance-form select, .attendance-filter-form select, .attendance-filter-form input { width: 100%; min-height: 2.65rem; padding: .55rem .7rem; border: 1px solid #cbd2dc; border-radius: .45rem; font: inherit; background: #fff; }
 .attendance-form button, .attendance-filter-form button { min-height: 2.65rem; padding: .6rem 1rem; border: 0; border-radius: .45rem; background: #182230; color: #fff; font: inherit; cursor: pointer; }
-.attendance-filter-actions { display: flex; align-items: center; gap: .85rem; }
+.attendance-filter-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: .85rem; }
+.attendance-filter-actions button { white-space: nowrap; }
 .attendance-table-wrap { overflow-x: auto; margin-top: 1rem; }
 .attendance-table-wrap:focus { outline: 2px solid #315fe8; outline-offset: 2px; }
 .attendance-table-wrap table { width: 100%; border-collapse: collapse; }
