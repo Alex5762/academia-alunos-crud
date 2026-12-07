@@ -210,6 +210,62 @@ for (const engine of engines) {
     }).waitFor();
     await page.getByText(/Cancelada em/).waitFor();
 
+    // Bloco 04 — criar uma matrícula vigente iniciando no instante atual.
+    await page.goto(baseUrl + "/planos.php?nova_matricula=1", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Nova matrícula" }).waitFor({ timeout: 15000 });
+    await page.locator("#matricula-aluno").selectOption(enrollmentStudentId);
+    await page.locator("#matricula-plano").selectOption(enrollmentPlanId);
+    const todayStartDate = await page.locator("#matricula-data-inicio").getAttribute("min");
+    ensure(Boolean(todayStartDate), engine.name + ": data mínima para matrícula vigente não foi informada.");
+    await page.locator("#matricula-data-inicio").fill(todayStartDate);
+    await page.locator("#matricula-hora-inicio").fill("");
+    await page.getByRole("button", { name: "Confirmar matrícula" }).click();
+    await page.getByRole("heading", { name: editedName, exact: true }).waitFor({ timeout: 15000 });
+    await page.getByRole("status").filter({ hasText: /Matrícula #\\d+ criada com sucesso\\./ }).waitFor();
+
+    // Bloco 04 — validar a tela de frequência no navegador real.
+    const attendanceResponse = await page.goto(baseUrl + "/checkins.php", { waitUntil: "domcontentloaded" });
+    ensure(attendanceResponse?.ok(), engine.name + ": tela de frequência não abriu.");
+    await page.getByRole("heading", { name: "Frequência", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Registrar entrada" }).waitFor();
+    await page.getByRole("heading", { name: "Histórico de presenças" }).waitFor();
+    const attendanceOption = page.locator("#checkin-aluno option").filter({ hasText: editedName });
+    ensure(await attendanceOption.count() === 1, engine.name + ": aluno com matrícula vigente não apareceu no seletor de frequência.");
+    await page.locator("#checkin-aluno").selectOption(enrollmentStudentId);
+    await page.getByRole("button", { name: "Confirmar check-in" }).click();
+    await page.getByRole("status").filter({ hasText: /Check-in #\\d+ registrado com sucesso\\./ }).waitFor();
+    const attendanceRow = page.locator(".attendance-table-wrap tbody tr").filter({ hasText: editedName });
+    ensure(await attendanceRow.count() === 1, engine.name + ": check-in não apareceu exatamente uma vez no histórico.");
+    const attendanceCounters = await page.locator(".attendance-stat strong").allTextContents();
+    ensure(attendanceCounters.length === 2 && attendanceCounters.every((value) => Number(value) >= 1),
+      engine.name + ": indicadores de hoje/mês não refletiram o check-in.");
+    ensure(await page.locator('link[rel="stylesheet"][href="attendance.css"]').count() === 1,
+      engine.name + ": CSS isolado de frequência não foi carregado.");
+    const attendanceCss = await page.locator(".attendance-table-wrap").evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    ensure(attendanceCss.overflowX === "auto" || attendanceCss.overflowX === "scroll",
+      engine.name + ": histórico não possui rolagem horizontal interna.");
+    ensure(pageErrors.length === 0, engine.name + ": erros JavaScript na tela de frequência: " + pageErrors.join(" | "));
+
+    await mkdir("test-results", { recursive: true });
+    await page.screenshot({ path: "test-results/attendance-" + engine.slug + "-desktop.png", fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertNoGlobalOverflow(page, engine.name, "frequência mobile 390px");
+    const mobileAttendanceWidth = await page.locator(".attendance-table-wrap").evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      overflowX: getComputedStyle(element).overflowX,
+    }));
+    ensure(mobileAttendanceWidth.scrollWidth >= mobileAttendanceWidth.clientWidth,
+      engine.name + ": histórico mobile não manteve área rolável.");
+    await page.screenshot({ path: "test-results/attendance-" + engine.slug + "-mobile.png", fullPage: true });
+    await page.setViewportSize({ width: 320, height: 780 });
+    await assertNoGlobalOverflow(page, engine.name, "frequência mobile estreito 320px");
+    console.log(engine.name + ": OK — Bloco 04: matrícula vigente, registro de check-in, histórico, indicadores e layout desktop/mobile.");
+
     // Retornar à listagem antes dos cenários de responsividade da tabela de alunos.
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
