@@ -287,9 +287,33 @@ final class EnrollmentCreationService
                 throw new UnexpectedValueException('O banco não retornou o ID da nova matrícula.');
             }
 
-            // 7. A matrícula e sua auditoria são atômicas neste bloco.
+            // 7. Criar a cobrança inicial na mesma transação da matrícula.
+            // A data de vencimento segue a data civil local de início do contrato.
+            $chargeInsert = $this->pdo->prepare(
+                'INSERT INTO cobrancas (
+                    matricula_id, valor_total, data_vencimento, criado_por, criado_em_utc
+                 ) VALUES (
+                    :matricula_id, :valor_total, :data_vencimento, :criado_por, :criado_em_utc
+                 )'
+            );
+            $chargeInsert->execute([
+                'matricula_id' => $enrollmentId,
+                'valor_total' => $price,
+                'data_vencimento' => $startLocal->format('Y-m-d'),
+                'criado_por' => $actorUserId,
+                'criado_em_utc' => $nowLocal->setTimezone($this->utcTimezone)->format('Y-m-d H:i:s'),
+            ]);
+            $chargeId = (int) $this->pdo->lastInsertId();
+            if ($chargeId < 1) {
+                throw new UnexpectedValueException('O banco não retornou o ID da cobrança criada.');
+            }
+
+            // 8. Matrícula, cobrança e trilha de auditoria são confirmadas juntas.
             \FitControl\Security\AuditIntegrityChain::append(
                 $this->pdo, $actorUserId, 'matricula_criada', 'matriculas', $enrollmentId
+            );
+            \FitControl\Security\AuditIntegrityChain::append(
+                $this->pdo, $actorUserId, 'cobranca_criada', 'cobrancas', $chargeId
             );
 
             $this->pdo->commit();
