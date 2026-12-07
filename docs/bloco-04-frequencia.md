@@ -1,6 +1,6 @@
 # Bloco 04 — Frequência e check-in
 
-**Estado:** implementação e CI automatizada aprovadas; homologação HTTP/manual na VM Muse aprovada com ressalvas; inspeção visual em navegador real ainda pendente. PR #31 permanece Draft e sem merge.  
+**Estado:** implementação, CI automatizada e fluxo HTTP de ADMINISTRADOR/GESTOR aprovados; capturas Playwright desktop/mobile revisadas; inspeção manual em navegador real ainda pendente. PR #31 permanece Draft e sem merge.  
 **Branch:** `feat/bloco-04-frequencia-main`  
 **HEAD homologado na VM:** `d8416a4548708c057874068a8ffd9db2e0e8cf3c`  
 **Base:** `main` após PR #30 (`0bdc295322c9aaa504d40bf6a5e0ca701f1b4109`).  
@@ -32,15 +32,16 @@ O script `tests/prepare-attendance-test-database.sh` prepara um schema limpo e a
 
 A execução de homologação manual na VM Muse **não usou esse script**. Foi feita instalação limpa no banco descartável, com `banco.sql`, migrations 001–008, 015 e 009. A migration 016 **não foi aplicada** nesse banco.
 
-## CI automatizada — HEAD `d8416a4548708c057874068a8ffd9db2e0e8cf3c`
+## CI automatizada — HEAD `5024892f6bc172f1bd9353a410594b023849424b`
 
 Verificação atualizada em 2026-12-07:
 
-- **FitControl Block 04 — Attendance**, execução #20: sucesso, 3/3 jobs. Cobertura de banco MariaDB 10.11, banco MySQL 8.0 e integração HTTP autenticada.
-- **CI - Foundation authentication and security**, execução #2030: sucesso em todos os jobs retornados. Inclui qualidade PHP, segurança/fundação, testes de banco, migrations e fluxos HTTP dos blocos anteriores.
-- **Playwright E2E**, execução #75: job de navegador concluído com sucesso para a suíte E2E existente (Chromium, Firefox e WebKit).
+- **FitControl Block 04 — Attendance**, execução #36: sucesso, 3/3 jobs. Inclui banco MariaDB 10.11, banco MySQL 8.0 e integração HTTP autenticada.
+- **CI - Foundation authentication and security**, execução #2042: sucesso.
+- **Playwright E2E**, execução #87: sucesso em Chromium, Firefox e WebKit; os cenários novos percorrem diretamente `checkins.php`, registro, histórico, indicadores, layout desktop/mobile e navegação por teclado no histórico.
+- Artefato de capturas `fitcontrol-attendance-browser-evidence` gerado no run #87.
 
-**Limite da evidência Playwright:** a suíte E2E existente não percorre diretamente a tela nova `checkins.php`. O sucesso do run #75 não substitui uma inspeção visual/renderizada do Bloco 04. A falha isolada do Firefox no run #73 foi repetida com sucesso no run #74; o run #75 no HEAD atual também passou. Não há evidência suficiente para atribuir causa definitiva à falha isolada anterior.
+**Limite da evidência Playwright:** as capturas automatizadas foram revisadas quanto à estrutura, empilhamento mobile e ausência aparente de sobreposição. Isso não substitui inspeção humana detalhada de legibilidade, hierarquia visual e uso interativo em navegador real.
 
 ## Homologação na VM Muse — 2026-12-07
 
@@ -84,12 +85,12 @@ Verificação atualizada em 2026-12-07:
 5. **Usuário sem `attendance.view` e usuário sem `attendance.register`:** dois casos pendentes, pois a matriz RBAC atual concede ambas as permissões a ADMINISTRADOR, GESTOR e OPERADOR. Não existe perfil legítimo atual sem essas permissões; é uma limitação do desenho atual, não defeito funcional demonstrado.
 6. **Perfil GESTOR via HTTP:** pendente. A matriz concede as mesmas permissões de frequência que ao OPERADOR, mas não houve login HTTP como GESTOR nesta rodada.
 
-A homologação confirma os fluxos HTTP e persistência verificados, mas não permite declarar a interface visual completamente homologada.
+A homologação manual na VM confirma os fluxos HTTP e persistência verificados naquele ambiente. A integração HTTP automatizada posterior também validou o perfil GESTOR em banco descartável de CI. Isso não permite declarar a interface visual completamente homologada.
 
 ## Pendências antes do aceite final
 
 - Realizar inspeção real da tela em navegador desktop e mobile, incluindo legibilidade, layout responsivo e console JavaScript.
-- Decidir se é necessário testar o perfil GESTOR por HTTP nesta etapa.
+- [x] Testar o perfil GESTOR por HTTP em banco descartável no CI (execução #36).
 - Manter documentado que testes negativos de permissões não são alcançáveis com a matriz de perfis atual; qualquer novo perfil ou mudança de autorização é decisão de produto.
 - Fazer revisão final do diff e dos checks após as atualizações documentais.
 - Não aplicar migration 009 em banco persistente sem backup verificável, inventário de schema/engine/índices e autorização explícita.
