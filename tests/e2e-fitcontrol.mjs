@@ -248,6 +248,21 @@ for (const engine of engines) {
     }));
     ensure(attendanceCss.overflowX === "auto" || attendanceCss.overflowX === "scroll",
       engine.name + ": histórico não possui rolagem horizontal interna.");
+    await page.getByText("Em telas estreitas, deslize a tabela horizontalmente para consultar todas as colunas.").waitFor();
+    const attendanceRegion = page.getByRole("region", {
+      name: "Histórico de check-ins. Use as setas esquerda e direita para rolar horizontalmente.",
+      exact: true,
+    });
+    ensure(await attendanceRegion.count() === 1, engine.name + ": região acessível do histórico ausente.");
+    const initialAttendanceScroll = await attendanceRegion.evaluate((element) => element.scrollLeft);
+    await attendanceRegion.focus();
+    await page.keyboard.press("End");
+    const endAttendanceScroll = await attendanceRegion.evaluate((element) => element.scrollLeft);
+    ensure(endAttendanceScroll > initialAttendanceScroll,
+      engine.name + ": teclado não consegue percorrer as colunas do histórico.");
+    await page.keyboard.press("Home");
+    ensure(await attendanceRegion.evaluate((element) => element.scrollLeft) === 0,
+      engine.name + ": tecla Home não retorna ao início do histórico.");
     ensure(pageErrors.length === 0, engine.name + ": erros JavaScript na tela de frequência: " + pageErrors.join(" | "));
 
     await mkdir("test-results", { recursive: true });
