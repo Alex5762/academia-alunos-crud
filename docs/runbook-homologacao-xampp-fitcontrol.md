@@ -1,4 +1,6 @@
-# Runbook de homologação local — FitControl / XAMPP
+# Runbook alternativo de homologação local — FitControl / XAMPP
+
+> **Aviso de escopo:** a homologação atual usa a VM Muse como ambiente de referência; XAMPP no notebook não é requisito. Este runbook foi preservado como alternativa opcional para outro ambiente e não é o procedimento principal desta etapa. Para a retomada atual, consulte `docs/runbook-homologacao-vm-muse.md` e o relatório `docs/relatorio-homologacao-vm-muse-2026-12-06.md`.
 
 **Referência:** 2026-12-06  
 **Repositório:** `Alex5762/academia-alunos-crud`  
