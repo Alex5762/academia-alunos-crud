@@ -1,0 +1,83 @@
+name: FitControl Block 04 — Attendance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'database/migrations/009_attendance_checkins.sql'
+      - 'src/Domain/Attendance/**'
+      - 'checkins.php'
+      - 'registrar-checkin.php'
+      - 'attendance.css'
+      - 'tests/*attendance*'
+      - 'tests/prepare-attendance-test-database.sh'
+      - '.github/workflows/block-04-attendance.yml'
+  push:
+    branches: [feat/bloco-04-frequencia-main]
+    paths:
+      - 'database/migrations/009_attendance_checkins.sql'
+      - 'src/Domain/Attendance/**'
+      - 'checkins.php'
+      - 'registrar-checkin.php'
+      - 'attendance.css'
+      - 'tests/*attendance*'
+      - 'tests/prepare-attendance-test-database.sh'
+      - '.github/workflows/block-04-attendance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  attendance-database:
+    name: Attendance database (${{ matrix.database-name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database-name: MySQL 8.0
+            image: mysql:8.0
+          - database-name: MariaDB 10.11
+            image: mariadb:10.11
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: academia_alunos
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Install MySQL-compatible client
+        run: sudo apt-get update && sudo apt-get install --yes default-mysql-client
+      - name: Prepare disposable database with migrations 001–009
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: bash tests/prepare-attendance-test-database.sh
+      - name: Validate PHP syntax and attendance database behavior
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: |
+          php -l src/Domain/Attendance/AttendanceCheckinService.php
+          php -l checkins.php
+          php -l registrar-checkin.php
+          php tests/database-attendance-checkin.php
