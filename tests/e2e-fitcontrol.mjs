@@ -254,21 +254,31 @@ for (const engine of engines) {
       exact: true,
     });
     ensure(await attendanceRegion.count() === 1, engine.name + ": região acessível do histórico ausente.");
-    const initialAttendanceScroll = await attendanceRegion.evaluate((element) => element.scrollLeft);
-    await attendanceRegion.focus();
-    await page.keyboard.press("End");
-    const endAttendanceScroll = await attendanceRegion.evaluate((element) => element.scrollLeft);
-    ensure(endAttendanceScroll > initialAttendanceScroll,
-      engine.name + ": teclado não consegue percorrer as colunas do histórico.");
-    await page.keyboard.press("Home");
-    ensure(await attendanceRegion.evaluate((element) => element.scrollLeft) === 0,
-      engine.name + ": tecla Home não retorna ao início do histórico.");
     ensure(pageErrors.length === 0, engine.name + ": erros JavaScript na tela de frequência: " + pageErrors.join(" | "));
 
     await mkdir("test-results", { recursive: true });
     await page.screenshot({ path: "test-results/attendance-" + engine.slug + "-desktop.png", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await assertNoGlobalOverflow(page, engine.name, "frequência mobile 390px");
+    const mobileAttendanceRegion = page.getByRole("region", {
+      name: "Histórico de check-ins. Use as setas esquerda e direita para rolar horizontalmente.",
+      exact: true,
+    });
+    const mobileAttendanceMetrics = await mobileAttendanceRegion.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    ensure(mobileAttendanceMetrics.scrollWidth > mobileAttendanceMetrics.clientWidth,
+      engine.name + ": histórico mobile não tem conteúdo horizontal excedente para testar teclado.");
+    const initialAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
+    await mobileAttendanceRegion.focus();
+    await page.keyboard.press("End");
+    const endAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
+    ensure(endAttendanceScroll > initialAttendanceScroll,
+      engine.name + ": teclado não consegue percorrer as colunas do histórico em mobile.");
+    await page.keyboard.press("Home");
+    ensure(await mobileAttendanceRegion.evaluate((element) => element.scrollLeft) === 0,
+      engine.name + ": tecla Home não retorna ao início do histórico mobile.");
     const mobileAttendanceWidth = await page.locator(".attendance-table-wrap").evaluate((element) => ({
       clientWidth: element.clientWidth,
       scrollWidth: element.scrollWidth,
