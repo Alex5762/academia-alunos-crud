@@ -32,14 +32,14 @@ O script `tests/prepare-attendance-test-database.sh` prepara um schema limpo e a
 
 A execução de homologação manual na VM Muse **não usou esse script**. Foi feita instalação limpa no banco descartável, com `banco.sql`, migrations 001–008, 015 e 009. A migration 016 **não foi aplicada** nesse banco.
 
-## CI automatizada — HEAD `5024892f6bc172f1bd9353a410594b023849424b`
+## CI automatizada — HEAD `c25fe2cd69b6ed22d7515f47a986d9ee4e90b4dd`
 
 Verificação atualizada em 2026-12-07:
 
-- **FitControl Block 04 — Attendance**, execução #36: sucesso, 3/3 jobs. Inclui banco MariaDB 10.11, banco MySQL 8.0 e integração HTTP autenticada.
-- **CI - Foundation authentication and security**, execução #2042: sucesso.
-- **Playwright E2E**, execução #87: sucesso em Chromium, Firefox e WebKit; os cenários novos percorrem diretamente `checkins.php`, registro, histórico, indicadores, layout desktop/mobile e navegação por teclado no histórico.
-- Artefato de capturas `fitcontrol-attendance-browser-evidence` gerado no run #87.
+- **FitControl Block 04 — Attendance**, execução #37: sucesso, 3/3 jobs. Inclui banco MariaDB 10.11, banco MySQL 8.0 e integração HTTP autenticada.
+- **CI - Foundation authentication and security**, execução #2043: sucesso.
+- **Playwright E2E**, execução #88: sucesso em Chromium, Firefox e WebKit; os cenários novos percorrem diretamente `checkins.php`, registro, histórico, indicadores, layout desktop/mobile e navegação por teclado no histórico.
+- Artefato de capturas `fitcontrol-attendance-browser-evidence` gerado no run #88.
 
 **Limite da evidência Playwright:** as capturas automatizadas foram revisadas quanto à estrutura, empilhamento mobile e ausência aparente de sobreposição. Isso não substitui inspeção humana detalhada de legibilidade, hierarquia visual e uso interativo em navegador real.
 
@@ -87,10 +87,14 @@ Verificação atualizada em 2026-12-07:
 
 A homologação manual na VM confirma os fluxos HTTP e persistência verificados naquele ambiente. A integração HTTP automatizada posterior também validou o perfil GESTOR em banco descartável de CI. Isso não permite declarar a interface visual completamente homologada.
 
+## Inspeção das capturas Playwright — run #88
+
+As seis capturas desktop/mobile dos três engines foram abertas e inspecionadas. A estrutura dos cartões, o empilhamento mobile e a ausência aparente de sobreposição estão adequados. Foi observado que o botão “Aplicar filtros” quebra o texto em duas linhas no desktop; é um detalhe de acabamento, sem evidência de bloqueio funcional. A tabela mantém rolagem horizontal interna em telas estreitas. Esta revisão de capturas não equivale à inspeção manual em navegador real/dispositivo.
+
 ## Pendências antes do aceite final
 
 - Realizar inspeção real da tela em navegador desktop e mobile, incluindo legibilidade, layout responsivo e console JavaScript.
-- [x] Testar o perfil GESTOR por HTTP em banco descartável no CI (execução #36).
+- [x] Testar o perfil GESTOR por HTTP em banco descartável no CI (execução #37).
 - Manter documentado que testes negativos de permissões não são alcançáveis com a matriz de perfis atual; qualquer novo perfil ou mudança de autorização é decisão de produto.
 - Fazer revisão final do diff e dos checks após as atualizações documentais.
 - Não aplicar migration 009 em banco persistente sem backup verificável, inventário de schema/engine/índices e autorização explícita.
