@@ -41,7 +41,7 @@ A migration 016 é aplicada somente no banco descartável para reproduzir a base
 - Integridade final da cadeia de auditoria.
 - Concorrência real entre dois processos PHP e duas conexões PDO.
 
-### Resultado confirmado no HEAD `a438b1f7bd9ecf415dcbd22cda922e9156e4a733`\n\n- Workflow `FitControl Block 04 — Attendance`, execução #16: 3/3 jobs aprovados (MySQL 8.0, MariaDB 10.11 e integração HTTP autenticada).\n- Workflow `CI - Foundation authentication and security`, execução #2027: aprovado.\n- Workflow `Playwright E2E`, execução #72: aprovado para a suíte E2E existente do projeto. Isso não substitui inspeção visual dedicada da nova tela de frequência.\n- Não foram usados resultados históricos da PR #1 como evidência.
+### Resultado confirmado no HEAD `a438b1f7bd9ecf415dcbd22cda922e9156e4a733`\n\n- Workflow `FitControl Block 04 — Attendance`, execução #16: 3/3 jobs aprovados (MySQL 8.0, MariaDB 10.11 e integração HTTP autenticada).\n- Workflow `CI - Foundation authentication and security`, execução #2027: aprovado.\n- Workflow `Playwright E2E`, execução #72 no HEAD `a438b1f`: aprovado para a suíte E2E existente. Na execução #73, após atualização documental, Chromium passou, mas Firefox falhou em um cenário legado de reativação de aluno (`aluno reativado não voltou à lista de ativos`). O job foi solicitado para nova tentativa; a causa ainda não está confirmada. Isso não substitui inspeção visual dedicada da nova tela de frequência.\n- Não foram usados resultados históricos da PR #1 como evidência.
 
 ## Pendências antes do aceite
 
