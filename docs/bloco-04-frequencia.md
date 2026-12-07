@@ -1,6 +1,6 @@
 # Bloco 04 — Frequência e check-in
 
-**Estado:** implementação inicial em revisão (PR Draft).  
+**Estado:** implementação e CI automatizada aprovadas; inspeção visual/manual pendente (PR Draft).  
 **Base:** `main` após PR #30.  
 **Objetivo:** recuperar o módulo de frequência da PR histórica #1 de forma isolada, preservando a linha de base integrada dos Blocos 01–03.
 
@@ -30,7 +30,7 @@ O script `tests/prepare-attendance-test-database.sh` cria um schema limpo e apli
 
 A migration 016 é aplicada somente no banco descartável para reproduzir a base atual da `main`. Não altera o escopo funcional do Bloco 04.
 
-## Testes automatizados previstos
+## Testes automatizados executados
 
 - Sintaxe PHP do serviço, página e endpoint.
 - Migration 009 em MySQL 8.0 e MariaDB 10.11.
@@ -41,7 +41,7 @@ A migration 016 é aplicada somente no banco descartável para reproduzir a base
 - Integridade final da cadeia de auditoria.
 - Concorrência real entre dois processos PHP e duas conexões PDO.
 
-Os resultados só serão considerados aprovados após execução da GitHub Actions no HEAD desta PR. Não usar resultados históricos da PR #1 como evidência para esta branch.
+### Resultado confirmado no HEAD `a438b1f7bd9ecf415dcbd22cda922e9156e4a733`\n\n- Workflow `FitControl Block 04 — Attendance`, execução #16: 3/3 jobs aprovados (MySQL 8.0, MariaDB 10.11 e integração HTTP autenticada).\n- Workflow `CI - Foundation authentication and security`, execução #2027: aprovado.\n- Workflow `Playwright E2E`, execução #72: aprovado para a suíte E2E existente do projeto. Isso não substitui inspeção visual dedicada da nova tela de frequência.\n- Não foram usados resultados históricos da PR #1 como evidência.
 
 ## Pendências antes do aceite
 
