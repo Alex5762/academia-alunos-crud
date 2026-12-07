@@ -26,6 +26,10 @@ migration_dir="database/migrations"
 
 echo "Importando schema base e migrations 001–004..."
 "${MYSQL_BIN}" --host="${MYSQL_HOST}" --port="${MYSQL_PORT}" --user="${MYSQL_USER}" < banco.sql
+
+echo "Validando engine declarado no schema base..."
+assert_equals "InnoDB" "$(mysql_cmd -e "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos'")" "banco.sql deve criar alunos com InnoDB antes das migrations"
+
 for migration in \
   001_authentication_audit.sql \
   002_force_password_change.sql \
@@ -44,8 +48,6 @@ INSERT INTO alunos (nome, telefone, email, plano, ativo) VALUES
 ('Legado migration A', '21990001001', 'migration-legacy-a@example.test', 'Mensal legado', 1),
 ('Legado migration B', '21990001002', 'migration-legacy-b@example.test', 'Plano sem preço', 1);
 SQL
-
-assert_equals "InnoDB" "$(mysql_cmd -e "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos'")" "alunos deve usar InnoDB para suportar as chaves estrangeiras do Bloco 03"
 
 echo "Aplicando migration 005 (DDL)..."
 "${MYSQL_BIN}" --host="${MYSQL_HOST}" --port="${MYSQL_PORT}" --user="${MYSQL_USER}" --database="${MYSQL_DATABASE}" < "${migration_dir}/005_plans_enrollments_schema.sql"
