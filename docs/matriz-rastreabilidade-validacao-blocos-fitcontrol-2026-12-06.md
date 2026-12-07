@@ -1,9 +1,9 @@
 # Matriz de rastreabilidade e validação dos blocos — FitControl
 
-**Data de referência:** 2026-12-06  
+**Data de referência:** 2026-12-07  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `cc33a9abdeb52ca36ca23fc417495a6f155f027d`  
-**Commit integrado mais recente:** `cc33a9abdeb52ca36ca23fc417495a6f155f027d`
+**Base funcional integrada (`main`):** `3438d21f4aeb628b70a79bb411ae1aa50c110e28`  
+**Commit integrado mais recente:** `3438d21f4aeb628b70a79bb411ae1aa50c110e28`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
@@ -268,6 +268,21 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Smoke tests manuais dos Blocos 01/02 não foram executados neste ciclo.
 - Nenhum script da pasta `tests/` foi executado durante o diagnóstico da VM.
 - HTTPS/proxy real permanece sem homologação.
-- O arquivo `banco.sql` ainda não declara explicitamente `ENGINE=InnoDB`; a tabela ficou InnoDB pelo padrão do servidor. Tratar declaração explícita e teste CI como melhoria de código isolada.
+- A declaração explícita `ENGINE=InnoDB` foi integrada em `banco.sql` pela PR #27. O teste `tests/migration-block-03.sh` verifica a engine imediatamente após importar o schema base, antes das migrations dependentes de FKs. Isso garante novas criações; `CREATE TABLE IF NOT EXISTS` não converte tabelas existentes.
 
 **Estado:** instalação limpa e inspeção estrutural na VM Muse aprovadas; homologação de referência registrada. As pendências acima não devem ser descritas como concluídas.
+
+
+## 26. Declaração explícita de InnoDB integrada — 07/12/2026
+
+- PR [#27](https://github.com/Alex5762/academia-alunos-crud/pull/27) integrada na `main`.
+- Merge commit: `3438d21f4aeb628b70a79bb411ae1aa50c110e28`.
+- Arquivos: `banco.sql` e `tests/migration-block-03.sh`.
+- O schema base declara `ENGINE=InnoDB` na criação de `alunos`.
+- O teste de migração verifica `information_schema.TABLES.ENGINE = InnoDB` imediatamente após importar `banco.sql`, antes das migrations 001–004.
+- A suíte existente cobre MySQL 8.0 e MariaDB 10.11, sem job redundante.
+- Validação da PR #27: **14/14 checks aprovados**, incluindo CI Foundation, Playwright E2E e SonarCloud.
+- A validação pós-merge foi concluída com os mesmos 14/14 checks aprovados.
+- Limite: `CREATE TABLE IF NOT EXISTS` não altera a engine de tabelas já existentes; a mudança vale para novas criações do schema base. Nenhuma conversão de banco persistente foi executada.
+
+**Estado:** melhoria de robustez do schema base integrada e validada automaticamente. A homologação manual/infraestrutura descrita nas seções anteriores continua pendente e não é substituída por esta CI.
