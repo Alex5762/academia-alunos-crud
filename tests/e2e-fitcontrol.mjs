@@ -272,13 +272,13 @@ for (const engine of engines) {
       engine.name + ": histórico mobile não tem conteúdo horizontal excedente para testar teclado.");
     const initialAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
     await mobileAttendanceRegion.focus();
-    await page.keyboard.press("End");
-    const endAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
-    ensure(endAttendanceScroll > initialAttendanceScroll,
-      engine.name + ": teclado não consegue percorrer as colunas do histórico em mobile.");
-    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    const rightAttendanceScroll = await mobileAttendanceRegion.evaluate((element) => element.scrollLeft);
+    ensure(rightAttendanceScroll > initialAttendanceScroll,
+      engine.name + ": seta direita não percorre as colunas do histórico em mobile.");
+    await page.keyboard.press("ArrowLeft");
     ensure(await mobileAttendanceRegion.evaluate((element) => element.scrollLeft) === 0,
-      engine.name + ": tecla Home não retorna ao início do histórico mobile.");
+      engine.name + ": seta esquerda não retorna ao início do histórico mobile.");
     const mobileAttendanceWidth = await page.locator(".attendance-table-wrap").evaluate((element) => ({
       clientWidth: element.clientWidth,
       scrollWidth: element.scrollWidth,
