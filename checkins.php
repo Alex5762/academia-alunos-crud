@@ -96,7 +96,8 @@ foreach ($todosAlunos as $aluno) { ?><option value="<?= (int) $aluno['id'] ?>" <
 </select></div><div class="attendance-filter-actions"><button type="submit">Aplicar filtros</button><a href="checkins.php">Limpar</a></div>
 </form>
 <?php if ($registros === []) { ?><p role="status">Nenhum check-in encontrado no período selecionado.</p><?php } else { ?>
-<div class="attendance-table-wrap" tabindex="0" aria-label="Histórico de check-ins"><table>
+<p class="field-hint">Em telas estreitas, deslize a tabela horizontalmente para consultar todas as colunas.</p>
+<div class="attendance-table-wrap" tabindex="0" role="region" aria-label="Histórico de check-ins. Use as setas esquerda e direita para rolar horizontalmente."><table>
 <thead><tr><th>Data</th><th>Horário</th><th>Aluno</th><th>Matrícula</th><th>Registrado por</th></tr></thead><tbody>
 <?php foreach ($registros as $registro) { $instanteLocal = (new DateTimeImmutable($registro['registrado_em_utc'], $fusoUtc))->setTimezone($fusoAcademia); ?>
 <tr><td><?= escapar((new DateTimeImmutable($registro['data_local'], $fusoAcademia))->format('d/m/Y')) ?></td>
