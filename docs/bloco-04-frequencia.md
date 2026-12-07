@@ -2,7 +2,7 @@
 
 **Estado:** implementação, CI automatizada e fluxo HTTP de ADMINISTRADOR/GESTOR aprovados; capturas Playwright desktop/mobile revisadas; inspeção manual em navegador real ainda pendente. PR #31 permanece Draft e sem merge.  
 **Branch:** `feat/bloco-04-frequencia-main`  
-**HEAD homologado na VM:** `d8416a4548708c057874068a8ffd9db2e0e8cf3c`  
+**Commit homologado manualmente na VM:** `d8416a4548708c057874068a8ffd9db2e0e8cf3c`  
 **Base:** `main` após PR #30 (`0bdc295322c9aaa504d40bf6a5e0ca701f1b4109`).  
 **Objetivo:** recuperar o módulo de frequência da PR histórica #1 de forma isolada, preservando a linha de base integrada dos Blocos 01–03.
 
