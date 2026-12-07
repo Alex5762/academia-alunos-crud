@@ -17,7 +17,7 @@ assert_equals() {
   local actual="$2"
   local message="$3"
   if [[ "${expected}" != "${actual}" ]]; then
-    printf 'FALHA: %s (esperado=%s, obtido=%s)\\n' "${message}" "${expected}" "${actual}" >&2
+    printf 'FALHA: %s (esperado=%s, obtido=%s)\n' "${message}" "${expected}" "${actual}" >&2
     exit 1
   fi
 }
