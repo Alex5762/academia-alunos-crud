@@ -9,11 +9,14 @@
 
 ## 1. Resumo executivo
 
+**Atualização pós-merge da PR #31 (2026-12-07):** o Bloco 04 — Frequência e check-in — está integrado à `main` pelo squash commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`. A CI Foundation pós-merge #2046 concluiu com 12/12 jobs aprovados e o Playwright E2E pós-merge #92 concluiu com sucesso em Chromium, Firefox e WebKit. A seção 6 foi atualizada para refletir o escopo integrado; as pendências operacionais dos Blocos 01–03 e de infraestrutura permanecem.
+
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
 | **01 — Fundação, autenticação e segurança** | Autenticação, sessões, CSRF, RBAC, contas, rate limit e auditoria encadeada | CI de qualidade, MySQL 8.0, MariaDB 10.11, integração HTTP e Playwright | Implantação controlada, backup/schema do banco-alvo, revisão de contas/perfis, provisionamento e smoke tests locais |
 | **02 — Gestão de alunos** | CRUD protegido, busca/filtros, situação ativo/inativo, detalhes e histórico, e-mail único | Migrations em MySQL/MariaDB, HTTP e Playwright em Chromium/Firefox/WebKit | Conferência visual/manual em ambiente local e dispositivo real |
-| **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência, HTTP positivo e Playwright em Chromium/Firefox/WebKit | Inspeção visual/manual e smoke test local/XAMPP ainda pendentes |
+| **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência, HTTP positivo e Playwright em Chromium/Firefox/WebKit | Inspeção visual/manual e smoke test local/VM ainda pendentes |
+| **04 — Frequência e check-in** | Check-in manual, elegibilidade de aluno/matrícula, histórico, filtros e indicadores | Migration 009, domínio, persistência, concorrência, HTTP e Playwright em Chromium/Firefox/WebKit; PR #31 integrada; CI pós-merge #2046 e Playwright #92 aprovados | Smoke test integrado no ambiente de destino e revisão operacional do banco antes de aplicar migration em banco persistente |
 
 **Leitura correta do estado:** os três blocos têm evidência automatizada relevante na `main`. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
@@ -126,7 +129,7 @@ A homologação do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` re
 
 ## 6. O que não está contabilizado como bloco implementado
 
-O README atual descreve **frequência, financeiro, grade, dashboard e relatórios** como escopo futuro, a ser integrado em PRs independentes. A PR #1 intitulada “transforma CRUD em dashboard FitControl para portfólio” permanece Draft e sem merge. Assim, esses módulos não entram nesta matriz como funcionalidades já integradas e validadas.
+O README descreve financeiro, grade fixa, dashboard e relatórios como escopo fora da linha integrada atual, sujeito a integração/revisão próprias. **Frequência e check-in não são mais escopo futuro:** o Bloco 04 foi integrado à `main` pela PR #31. A PR #1 intitulada “transforma CRUD em dashboard FitControl para portfólio” permanece Draft e sem merge; não deve ser usada como evidência de integração dos módulos.
 
 Planos e matrículas pertencem ao Bloco 03 desta etapa; o próprio README afirma isso. Não classificar os planos/matrículas como Bloco 05/Financeiro.
 
@@ -305,3 +308,17 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Não converter tabelas existentes automaticamente: `CREATE TABLE IF NOT EXISTS` e a declaração `ENGINE=InnoDB` no schema base não alteram a engine de tabelas já criadas.
 
 **Estado:** código e documentação citados estão integrados e a CI pós-merge está aprovada. O aceite operacional completo continua pendente das verificações de ambiente real, backup, inspeção, preflight e smoke tests descritos nesta matriz.
+
+
+## 28. Bloco 04 — Frequência e check-in integrado — 07/12/2026
+
+- PR [#31](https://github.com/Alex5762/academia-alunos-crud/pull/31) integrada por squash.
+- Commit integrado: `811fae052bd7b5685db43ecc659f5d2e051ea9fa`.
+- Escopo: migration 009, serviço transacional de check-in, endpoint POST com autenticação/RBAC/CSRF, indicadores, histórico e filtros.
+- CI pré-merge da branch: Attendance #39/#40 (3/3 jobs cada), Foundation #2044 (12/12) e Playwright #90 aprovado nos três engines.
+- Correção visual do botão “Aplicar filtros” validada nas capturas Playwright #90.
+- Pós-merge: Foundation #2046 concluída com 12/12 jobs aprovados; Playwright E2E #92 concluído com sucesso em Chromium, Firefox e WebKit.
+- Evidências pós-merge: [Foundation #2046](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47918026770) · [Playwright #92](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47918026465).
+- Homologação manual na VM Muse em banco descartável: 20 itens aprovados, 0 reprovados e 6 pendentes na rodada HTTP inicial; 80 requisições, 0 respostas 500, 7/7 links internos HTTP 200 e cadeia de auditoria íntegra. O teste HTTP de GESTOR foi posteriormente aprovado no CI.
+- Limites: os testes negativos de `attendance.view`/`attendance.register` não são alcançáveis com a matriz RBAC atual, pois os três perfis têm ambas permissões; isso não foi alterado. A homologação da VM não comprova o estado do banco pessoal nem a compatibilidade com MariaDB 10.4.32.
+- O aceite automatizado do Bloco 04 está concluído; não equivale à homologação operacional do sistema inteiro.
