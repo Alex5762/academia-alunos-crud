@@ -246,3 +246,28 @@ Esta seção prevalece sobre os snapshots históricos anteriores quando houver d
 3. Registrar as evidências manuais e o aceite final do FitControl.
 
 **Situação:** as três PRs de estabilização/cobertura (#21, #22 e #23) estão integradas. O Bloco 03 agora tem testes automatizados positivos por HTTP e E2E; o projeto ainda não deve ser declarado operacionalmente homologado até fechar as verificações locais e de infraestrutura.
+
+## 25. Homologação de referência na VM Muse — 06/12/2026
+
+Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de referência desta etapa; instalar XAMPP no notebook não é requisito. As seções anteriores permanecem como histórico da evolução e das pendências identificadas.
+
+### Ambiente e evidência confirmados
+
+- Repositório avaliado no HEAD `42e9e94145be30ca17798bc0a92c461a10e9e6ce`.
+- Ubuntu 24.04.5 LTS, PHP 8.2.36, MariaDB 10.11.14 e Apache 2.4.58.
+- Instalação limpa em banco descartável `academia_alunos`: schema base, migrations 001–008 e 015, marcador histórico e inicialização/verificação da cadeia de auditoria.
+- Diagnóstico estrutural: 12 tabelas InnoDB, 10 FKs, 1 CHECK, 8 triggers; dois alunos fictícios, duas revisões `PENDENTE_REVISAO`, sem matrículas inventadas.
+- CI pós-merge da PR #25: 12/12 jobs Foundation e Playwright E2E aprovado; total **13/13 jobs**. [CI Foundation](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47713649496) · [Playwright E2E](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47713649530).
+- Relatório detalhado: [`docs/relatorio-homologacao-vm-muse-2026-12-06.md`](relatorio-homologacao-vm-muse-2026-12-06.md).
+- Runbook de retomada: [`docs/runbook-homologacao-vm-muse.md`](runbook-homologacao-vm-muse.md).
+
+### Limites preservados
+
+- A VM descartável não representa o banco pessoal do notebook Windows e não comprova compatibilidade com MariaDB 10.4.32.
+- Migration 016 e diagnóstico de duplicidades de e-mail permanecem fora do escopo deste ciclo.
+- Smoke tests manuais dos Blocos 01/02 não foram executados neste ciclo.
+- Nenhum script da pasta `tests/` foi executado durante o diagnóstico da VM.
+- HTTPS/proxy real permanece sem homologação.
+- O arquivo `banco.sql` ainda não declara explicitamente `ENGINE=InnoDB`; a tabela ficou InnoDB pelo padrão do servidor. Tratar declaração explícita e teste CI como melhoria de código isolada.
+
+**Estado:** instalação limpa e inspeção estrutural na VM Muse aprovadas; homologação de referência registrada. As pendências acima não devem ser descritas como concluídas.
