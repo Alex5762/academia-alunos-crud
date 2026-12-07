@@ -13,7 +13,7 @@ function concurrencyUtc(string $local): string {
 }
 
 if (($argv[1] ?? '') === 'worker') {
-    [$mode, $studentId, $actorId, $gate] = $argv;
+    $studentId = $argv[2] ?? '';\n    $actorId = $argv[3] ?? '';\n    $gate = $argv[4] ?? '';
     $deadline = microtime(true) + 15;
     while (!is_file($gate) && microtime(true) < $deadline) usleep(10000);
     if (!is_file($gate)) { fwrite(STDERR, "barrier timeout\n"); exit(3); }
