@@ -67,6 +67,9 @@ unset($_SESSION['mensagem']);
         <?php if (usuarioTemPermissao($usuario, 'legacy.view')) { ?>
             <a href="revisoes-legado.php">Revisão de vínculos antigos</a>
         <?php } ?>
+        <?php if (usuarioTemPermissao($usuario, 'attendance.view')) { ?>
+            <a href="checkins.php">Frequência</a>
+        <?php } ?>
         <form action="logout.php" method="post" class="logout-form">
             <input type="hidden" name="token" value="<?= escapar($_SESSION['token']) ?>">
             <button type="submit">Sair</button>
