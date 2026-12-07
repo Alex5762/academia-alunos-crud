@@ -110,4 +110,54 @@ DUPLICATE_STATUS="$(curl -sS -o "$TMP_DIR/checkin-duplicate.html" -w '%{http_cod
 INVALID_FILTER="$(curl -sS -o "$TMP_DIR/invalid-filter.html" -w '%{http_code}' -b "$JAR" -c "$JAR" "$BASE_URL/checkins.php?de=2026-02-31&ate=2026-03-01")"
 [[ "$INVALID_FILTER" == "400" ]] || fail "Filtro com data impossível deveria retornar 400; recebeu $INVALID_FILTER."
 
-echo "Bloco 04 HTTP: autenticação, navegação RBAC, método, CSRF, check-in, auditoria, duplicidade e filtros: OK"
+# Fluxo adicional como GESTOR, com conta e aluno exclusivos desta execução.
+# A conta é criada diretamente no banco descartável do job e nunca em ambiente persistente.
+MANAGER_PASSWORD="GestorAttendanceHTTP-2026!"
+MANAGER_JAR="$TMP_DIR/manager.cookies"
+MANAGER_FIXTURE="$(MANAGER_PASSWORD="$MANAGER_PASSWORD" php <<'PHP'
+<?php
+require_once __DIR__ . '/../src/Security/PasswordPolicy.php';
+$dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', getenv('DB_HOST'), getenv('DB_PORT'), getenv('DB_NAME'));
+$pdo = new PDO($dsn, getenv('DB_USER'), getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$passwordHash = \FitControl\Security\PasswordPolicy::hash((string) getenv('MANAGER_PASSWORD'));
+$suffix = bin2hex(random_bytes(6));
+$email = 'attendance-manager-'.$suffix.'@example.invalid';
+$user = $pdo->prepare("INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha) VALUES (?, ?, ?, 1, 'GESTOR', 0)");
+$user->execute(['Gestor HTTP Frequência', $email, $passwordHash]);
+$student = $pdo->prepare('INSERT INTO alunos (nome, telefone, email, plano, ativo) VALUES (?, ?, ?, ?, 1)');
+$student->execute(['Aluno HTTP Gestor', '2188'.$suffix, 'attendance-manager-student-'.$suffix.'@example.invalid', 'Plano HTTP Gestor']);
+$studentId = (int) $pdo->lastInsertId();
+$localNow = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
+$utc = static fn(DateTimeImmutable $date): string => $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+$enrollment = $pdo->prepare("INSERT INTO matriculas (aluno_id, plano_id, plano_nome_contratado, valor_contratado, duracao_contratada_valor, duracao_contratada_unidade, inicio_em, fim_exclusivo_em, dia_referencia_calendario, cancelada_em, origem) VALUES (?, NULL, 'Plano HTTP Gestor', NULL, NULL, NULL, ?, ?, NULL, NULL, 'LEGADO')");
+$enrollment->execute([$studentId, $utc($localNow->modify('-1 day')), $utc($localNow->modify('+30 days'))]);
+echo $email, PHP_EOL, $studentId, PHP_EOL;
+PHP
+)"
+mapfile -t MANAGER_FIXTURE_VALUES <<< "$MANAGER_FIXTURE"
+MANAGER_EMAIL="${MANAGER_FIXTURE_VALUES[0]:-}"
+MANAGER_STUDENT_ID="${MANAGER_FIXTURE_VALUES[1]:-}"
+[[ "$MANAGER_EMAIL" == attendance-manager-* ]] || fail "Conta de teste GESTOR não foi criada."
+[[ "$MANAGER_STUDENT_ID" =~ ^[1-9][0-9]*$ ]] || fail "Fixture de aluno do perfil GESTOR não foi criada."
+
+curl -fsS -c "$MANAGER_JAR" -b "$MANAGER_JAR" "$BASE_URL/login.php" -o "$TMP_DIR/manager-login.html"
+TOKEN="$(get_token "$TMP_DIR/manager-login.html")"
+MANAGER_LOGIN_STATUS="$(curl -sS -o "$TMP_DIR/manager-dashboard.html" -w '%{http_code}' -L -c "$MANAGER_JAR" -b "$MANAGER_JAR" "$BASE_URL/login.php" \
+    --data-urlencode "token=$TOKEN" \
+    --data-urlencode "email=$MANAGER_EMAIL" \
+    --data-urlencode "senha=$MANAGER_PASSWORD")"
+[[ "$MANAGER_LOGIN_STATUS" == "200" ]] || fail "Login HTTP do GESTOR não retornou 200; recebeu $MANAGER_LOGIN_STATUS."
+grep -Fq 'Cadastro de alunos' "$TMP_DIR/manager-dashboard.html" || fail "GESTOR não chegou ao painel após login."
+grep -Fq 'href="checkins.php">Frequência</a>' "$TMP_DIR/manager-dashboard.html" || fail "Navegação não exibiu Frequência para perfil GESTOR."
+
+MANAGER_PAGE_STATUS="$(curl -sS -o "$TMP_DIR/manager-checkins.html" -w '%{http_code}' -b "$MANAGER_JAR" -c "$MANAGER_JAR" "$BASE_URL/checkins.php")"
+[[ "$MANAGER_PAGE_STATUS" == "200" ]] || fail "GESTOR não conseguiu abrir a frequência; recebeu HTTP $MANAGER_PAGE_STATUS."
+grep -Fq "value=\"$MANAGER_STUDENT_ID\"" "$TMP_DIR/manager-checkins.html" || fail "Aluno elegível do GESTOR não apareceu no formulário."
+TOKEN="$(get_token "$TMP_DIR/manager-checkins.html")"
+MANAGER_CHECKIN_STATUS="$(curl -sS -o "$TMP_DIR/manager-checkin-created.html" -w '%{http_code}' -b "$MANAGER_JAR" -c "$MANAGER_JAR" "$BASE_URL/registrar-checkin.php" \
+    --data-urlencode "token=$TOKEN" --data-urlencode "aluno_id=$MANAGER_STUDENT_ID")"
+[[ "$MANAGER_CHECKIN_STATUS" == "303" ]] || fail "GESTOR não conseguiu registrar check-in; recebeu HTTP $MANAGER_CHECKIN_STATUS."
+[[ "$(db_value "SELECT COUNT(*) FROM checkins WHERE aluno_id = $MANAGER_STUDENT_ID")" == "1" ]] || fail "Check-in do GESTOR não foi persistido exatamente uma vez."
+[[ "$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao='checkin_registrado' AND entidade='checkins' AND entidade_id = (SELECT id FROM checkins WHERE aluno_id = $MANAGER_STUDENT_ID)")" == "1" ]] || fail "Check-in do GESTOR não gerou exatamente um evento de auditoria."
+
+echo "Bloco 04 HTTP: administrador e GESTOR autenticados; frequência, CSRF, check-in, auditoria, duplicidade e filtros: OK"
