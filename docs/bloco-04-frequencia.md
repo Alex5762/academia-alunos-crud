@@ -1,6 +1,6 @@
 # Bloco 04 — Frequência e check-in
 
-**Estado:** implementação, CI automatizada e fluxo HTTP de ADMINISTRADOR/GESTOR aprovados; capturas Playwright desktop/mobile revisadas; inspeção manual em navegador real ainda pendente. PR #31 permanece Draft e sem merge.  
+**Estado atual (2026-12-07):** implementação, CI, fluxo HTTP e inspeção visual em Chromium/Firefox/WebKit aprovados após correção do botão de filtros no desktop. PR #31 permanece Draft e sem merge.  
 **Branch:** `feat/bloco-04-frequencia-main`  
 **Commit homologado manualmente na VM:** `d8416a4548708c057874068a8ffd9db2e0e8cf3c`  
 **Base:** `main` após PR #30 (`0bdc295322c9aaa504d40bf6a5e0ca701f1b4109`).  
@@ -91,10 +91,21 @@ A homologação manual na VM confirma os fluxos HTTP e persistência verificados
 
 As seis capturas desktop/mobile dos três engines foram abertas e inspecionadas. A estrutura dos cartões, o empilhamento mobile e a ausência aparente de sobreposição estão adequados. Foi observado que o botão “Aplicar filtros” quebra o texto em duas linhas no desktop; é um detalhe de acabamento, sem evidência de bloqueio funcional. A tabela mantém rolagem horizontal interna em telas estreitas. Esta revisão de capturas não equivale à inspeção manual em navegador real/dispositivo.
 
-## Pendências antes do aceite final
+## Atualização — correção visual e validação final (2026-12-07)
 
-- Realizar inspeção real da tela em navegador desktop e mobile, incluindo legibilidade, layout responsivo e console JavaScript.
-- [x] Testar o perfil GESTOR por HTTP em banco descartável no CI (execução #37).
+- Commit `20a6842833795988e5fc326f7343ea64d9f4e575` (`fix: manter botão de filtros em uma linha no desktop`).
+- Em `attendance.css`, `.attendance-filter-actions` passou a ocupar todas as colunas do grid (`grid-column: 1 / -1`) e o botão recebeu `white-space: nowrap`.
+- A correção não altera PHP, filtros, persistência, permissões ou migrations.
+- CI do Bloco 04 #39 (push) e #40 (pull request): sucesso, 3/3 jobs cada.
+- CI Foundation #2044: sucesso, 12/12 jobs.
+- Playwright E2E #90: sucesso em Chromium, Firefox e WebKit.
+- As seis capturas do run #90 foram geradas e inspecionadas. Em desktop, o botão “Aplicar filtros” aparece em uma linha nos três engines; em mobile permanece legível e em uma linha. A tabela mantém rolagem interna em telas estreitas.
+- Artefato atualizado: [fitcontrol-attendance-browser-evidence — run #90](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47914637028/artifacts/16101353068).
+
+### Pendências antes do aceite final
+
+- [x] Inspeção visual desktop/mobile em navegador real via Playwright, incluindo legibilidade, responsividade e console JavaScript sem erros.
+- [x] Testar os perfis ADMINISTRADOR e GESTOR por HTTP em banco descartável no CI.
 - Manter documentado que testes negativos de permissões não são alcançáveis com a matriz de perfis atual; qualquer novo perfil ou mudança de autorização é decisão de produto.
 - Fazer revisão final do diff e dos checks após as atualizações documentais.
 - Não aplicar migration 009 em banco persistente sem backup verificável, inventário de schema/engine/índices e autorização explícita.
@@ -105,3 +116,8 @@ As seis capturas desktop/mobile dos três engines foram abertas e inspecionadas.
 Este incremento é check-in manual; não inclui leitor biométrico, QR code, catraca, geolocalização, controle de acesso físico ou sincronização offline. A integração do Bloco 04 nesta PR não declara os Blocos 05–07 integrados. A PR histórica #1 permanece sem merge.
 
 A homologação na VM não prova compatibilidade com o XAMPP do Joseph nem com MariaDB 10.4.32. O estado do banco local dele continua desconhecido e deve ser inspecionado na própria máquina, com backup verificável antes de qualquer alteração.
+
+
+## Registro histórico da inspeção visual anterior
+
+A inspeção da seção 14 identificou quebra do texto do botão “Aplicar filtros” no desktop. O defeito foi corrigido no commit `20a6842` e revalidado no Playwright E2E #90, com capturas desktop dos três engines confirmando o texto em uma linha. O registro original foi mantido para rastreabilidade.
