@@ -53,8 +53,8 @@ jobs:
           --health-timeout=5s
           --health-retries=15
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
           php-version: '8.2'
           extensions: pdo_mysql
@@ -80,4 +80,4 @@ jobs:
           php -l src/Domain/Attendance/AttendanceCheckinService.php
           php -l checkins.php
           php -l registrar-checkin.php
-          php tests/database-attendance-checkin.php
+          php tests/database-attendance-checkin.php\n          php tests/database-attendance-concurrency.php
