@@ -333,4 +333,30 @@ A antiga PR #1 permanece Draft e não deve ser mesclada em massa.
 - Testes incluem duplicidade case-insensitive, preservação dos registros quando a migration encontra colisões, rejeição direta de INSERT/UPDATE duplicados, cadastro HTTP duplicado, edição mantendo o próprio e-mail e edição tentando assumir e-mail de outro aluno.
 - A migration 016 foi validada em MySQL 8.0 e MariaDB 10.11. Execução CI `47468197391`, HEAD `8a1e78cc059c11a4d2dec1543eacd856f9020089`: **12/12 jobs aprovados**.
 - Documentação de instalação e do Bloco 02 atualizada com a ordem da migration 016 e o procedimento para resolver colisões antigas.
-- PR #12 permanece aberta em Draft, base `main`. Nenhum merge foi realizado; nenhuma alteração foi feita no banco local/real. A integração aguarda revisão final e autorização explícita.
+- PR #12 foi posteriormente fechada e mesclada em 2026-12-05; commit de merge `b9befed7f266cfb9db16a4e5b9231e0977e3bbd2`. A migration 016 e a validação de unicidade estão integradas à `main`.
+- A homologação operacional da migration 016 em banco existente continua pendente; nenhum banco local/real foi alterado por essa integração.
+
+---
+
+## Reconciliação documental — PR #12, migration 016 e estado atual — 2026-12-07
+
+Esta atualização substitui o estado histórico de PR #12 ainda aberta descrito na seção de remediação pós-homologação.
+
+- PR #12 — fix: enforce unique student email: fechada e mesclada em 2026-12-05.
+- Commit de merge: b9befed7f266cfb9db16a4e5b9231e0977e3bbd2.
+- A migration 016_student_email_unique.sql, o índice UNIQUE uq_alunos_email e as validações de cadastro/edição estão integrados à linha principal.
+- A CI da PR #12 e a CI pós-merge foram registradas com 12/12 jobs aprovados cada. A migration foi validada em bancos descartáveis MySQL 8.0 e MariaDB 10.11.
+- O README agora explicita a cobertura de migration 016 nos scripts de banco descartável e na integração HTTP.
+- PR #13 era uma atualização documental baseada em main anterior ao merge da PR #12. Seu conteúdo útil foi reconciliado nesta atualização; não usar aquela branch antiga como base de integração.
+- PR #28 foi integrada em 2026-12-07; a main passou a apontar para 6630add7f8526faea4d4ac4a2dee8646a1e07853 após o registro de InnoDB explícito e a atualização da homologação da VM Muse.
+
+### Limites operacionais preservados
+
+- CI verde comprova os cenários automatizados em bancos descartáveis; não comprova prontidão de um banco existente.
+- A migration 016 exige preflight sem colisões segundo a collation da coluna. Se houver duplicidades, interromper e resolver manualmente; não apagar, mesclar ou reescrever registros automaticamente.
+- Antes de aplicar a migration em banco existente, exigir backup completo e verificável, inspeção de versão/engine/schema/índices e autorização explícita.
+- Nenhuma migration foi aplicada ao banco local/real durante as integrações das PRs #12, #27 ou #28.
+- Não executar tests/migration-block-03.sh nem tests/prepare-block-03-test-database.sh no banco de uso do XAMPP ou em banco persistente: são preparadores de bancos descartáveis.
+- Permanecem pendentes a homologação controlada da migration 016 em eventual banco existente, os smoke tests operacionais e a homologação HTTPS/proxy real.
+
+Estado: código, documentação principal e CI automatizada estão integrados. A homologação operacional em ambiente de destino permanece pendente e deve seguir os gates de backup, inspeção e preflight.
