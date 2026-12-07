@@ -85,9 +85,11 @@ assert_equals "1" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TABLE
 assert_equals "1" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'auditoria_integridade_eventos'")" "eventos encadeados devem existir"
 assert_equals "4" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ('trg_auditoria_no_update', 'trg_auditoria_no_delete', 'trg_auditoria_integridade_no_update', 'trg_auditoria_integridade_no_delete')")" "gatilhos append-only devem existir"
 
-export DB_HOST="${MYSQL_HOST}" DB_PORT="${MYSQL_PORT}" DB_NAME="${MYSQL_DATABASE}" DB_USER="${MYSQL_USER}" DB_PASSWORD="${DB_PASSWORD:-root}"
+export DB_HOST="$MYSQL_HOST" DB_PORT="$MYSQL_PORT" DB_NAME="$MYSQL_DATABASE" DB_USER="$MYSQL_USER" DB_PASSWORD="${DB_PASSWORD:-root}"
 echo "Inicializando cadeia de auditoria..."
 php scripts/inicializar-integridade-auditoria.php
+
+
 
 assert_equals "2" "$(mysql_cmd -e "SELECT COUNT(*) FROM revisoes_legado")" "deve criar uma revisão por aluno legado"
 assert_equals "2" "$(mysql_cmd -e "SELECT COUNT(*) FROM revisoes_legado WHERE resultado_atual = 'PENDENTE_REVISAO' AND fonte_referencia IS NULL")" "revisões iniciais devem ficar pendentes e sem evidência inventada"
