@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS alunos (
     telefone VARCHAR(20) NOT NULL,
     email VARCHAR(150) NOT NULL,
     plano VARCHAR(40) NOT NULL
-);
+) ENGINE=InnoDB;
