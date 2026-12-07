@@ -17,7 +17,7 @@ assert_equals() {
   local actual="$2"
   local message="$3"
   if [[ "${expected}" != "${actual}" ]]; then
-    printf 'FALHA: %s (esperado=%s, obtido=%s)\n' "${message}" "${expected}" "${actual}" >&2
+    printf 'FALHA: %s (esperado=%s, obtido=%s)\\n' "${message}" "${expected}" "${actual}" >&2
     exit 1
   fi
 }
@@ -26,6 +26,10 @@ migration_dir="database/migrations"
 
 echo "Importando schema base e migrations 001–004..."
 "${MYSQL_BIN}" --host="${MYSQL_HOST}" --port="${MYSQL_PORT}" --user="${MYSQL_USER}" < banco.sql
+
+echo "Validando engine declarado no schema base..."
+assert_equals "InnoDB" "$(mysql_cmd -e "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos'")" "banco.sql deve criar alunos com InnoDB antes das migrations"
+
 for migration in \
   001_authentication_audit.sql \
   002_force_password_change.sql \
@@ -44,8 +48,6 @@ INSERT INTO alunos (nome, telefone, email, plano, ativo) VALUES
 ('Legado migration A', '21990001001', 'migration-legacy-a@example.test', 'Mensal legado', 1),
 ('Legado migration B', '21990001002', 'migration-legacy-b@example.test', 'Plano sem preço', 1);
 SQL
-
-assert_equals "InnoDB" "$(mysql_cmd -e "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos'")" "alunos deve usar InnoDB para suportar as chaves estrangeiras do Bloco 03"
 
 echo "Aplicando migration 005 (DDL)..."
 "${MYSQL_BIN}" --host="${MYSQL_HOST}" --port="${MYSQL_PORT}" --user="${MYSQL_USER}" --database="${MYSQL_DATABASE}" < "${migration_dir}/005_plans_enrollments_schema.sql"
@@ -83,11 +85,9 @@ assert_equals "1" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TABLE
 assert_equals "1" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'auditoria_integridade_eventos'")" "eventos encadeados devem existir"
 assert_equals "4" "$(mysql_cmd -e "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ('trg_auditoria_no_update', 'trg_auditoria_no_delete', 'trg_auditoria_integridade_no_update', 'trg_auditoria_integridade_no_delete')")" "gatilhos append-only devem existir"
 
-export DB_HOST="$MYSQL_HOST" DB_PORT="$MYSQL_PORT" DB_NAME="$MYSQL_DATABASE" DB_USER="$MYSQL_USER" DB_PASSWORD="${DB_PASSWORD:-root}"
+export DB_HOST="${MYSQL_HOST}" DB_PORT="${MYSQL_PORT}" DB_NAME="${MYSQL_DATABASE}" DB_USER="${MYSQL_USER}" DB_PASSWORD="${DB_PASSWORD:-root}"
 echo "Inicializando cadeia de auditoria..."
 php scripts/inicializar-integridade-auditoria.php
-
-
 
 assert_equals "2" "$(mysql_cmd -e "SELECT COUNT(*) FROM revisoes_legado")" "deve criar uma revisão por aluno legado"
 assert_equals "2" "$(mysql_cmd -e "SELECT COUNT(*) FROM revisoes_legado WHERE resultado_atual = 'PENDENTE_REVISAO' AND fonte_referencia IS NULL")" "revisões iniciais devem ficar pendentes e sem evidência inventada"
