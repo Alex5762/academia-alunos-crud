@@ -22,7 +22,27 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 
 PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
 
-## Instalação local (XAMPP)
+## Homologação de referência — VM Muse
+
+A VM Muse é o ambiente de referência para a homologação atual do FitControl. **XAMPP no notebook não é requisito.**
+
+Ambiente validado em 06/12/2026:
+- Ubuntu 24.04.5 LTS;
+- PHP CLI 8.2.36, com PDO/pdo_mysql e extensões necessárias;
+- MariaDB 10.11.14;
+- Apache 2.4.58.
+
+A instalação limpa foi aprovada em banco descartável `academia_alunos`, com migrations 001–008 e 015, cadeia de auditoria inicializada e inspeção estrutural concluída. A CI pós-merge da PR #25 também terminou com 13/13 jobs aprovados.
+
+**Limites dessa evidência:** não representa o banco pessoal do notebook Windows, não valida MariaDB 10.4.32, não inclui a migration 016, não registra smoke tests manuais dos Blocos 01/02 e não homologa HTTPS/proxy real.
+
+- Procedimento de retomada e diagnóstico: `docs/runbook-homologacao-vm-muse.md`.
+- Evidências detalhadas: `docs/relatorio-homologacao-vm-muse-2026-12-06.md`.
+- O runbook XAMPP abaixo fica disponível apenas como alternativa para outro ambiente; não é requisito para esta homologação.
+
+## Alternativa de instalação local (XAMPP)
+
+> Este procedimento é opcional e não é necessário para continuar a homologação na VM Muse. Para o ambiente de referência atual, use `docs/runbook-homologacao-vm-muse.md`.
 
 1. Copie o repositório para `htdocs`.
 2. Inicie Apache e MySQL.
@@ -56,7 +76,7 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 - **Banco existente:** não trate a sequência de instalação nova como atualização automática. Antes de importar qualquer SQL ou executar migrations em banco com dados, faça backup completo e inspecione tabelas, colunas, índices e triggers. Não repita migrations parcialmente executadas.
 - **Engine de alunos:** a migration 005 cria chaves estrangeiras que referenciam `alunos`; confirme que essa tabela usa InnoDB antes de aplicá-la. Consulte `SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'alunos';`. Se o mecanismo não for InnoDB, interrompa a instalação e planeje a conversão com backup e janela controlada; não tente contornar removendo as FKs.
 - **Perfis herdados:** a migration `007_administrative_roles.sql` atribui `ADMINISTRADOR` às contas que já existiam em `usuarios` quando a coluna é criada. Antes de abrir o sistema a usuários reais, revise individualmente essas contas e reduza os perfis que não devam ser administrativos, usando o fluxo autorizado da aplicação para preservar a auditoria. Em instalação nova, registre que não havia contas preexistentes antes do provisionamento.
-- **Prontidão:** use `docs/runbook-homologacao-xampp-fitcontrol.md` como procedimento operacional atual para backup, diagnóstico somente leitura, sequência segura das migrations, inicialização da cadeia de auditoria, provisionamento CLI e smoke tests. O checklist `docs/pre-merge-checklist-bloco-01-2026-11-24.md` é um registro histórico de integração e não deve ser usado como sequência atual de implantação. CI verde não substitui esses passos no banco local/de destino.
+- **Prontidão:** para a homologação de referência, use `docs/runbook-homologacao-vm-muse.md` e `docs/relatorio-homologacao-vm-muse-2026-12-06.md`. O runbook XAMPP é uma alternativa opcional, não um requisito. O checklist `docs/pre-merge-checklist-bloco-01-2026-11-24.md` é um registro histórico de integração. CI verde não substitui verificações do ambiente de destino.
 
 > A migration 008 instala triggers que impedem inserções diretas na tabela de auditoria. Depois dela, eventos devem ser escritos pelo serviço transacional da aplicação. Por isso, o marcador histórico precisa ser criado antes de aplicar essa migration.
 
