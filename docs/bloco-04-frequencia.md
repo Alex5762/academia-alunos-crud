@@ -1,9 +1,9 @@
 # Bloco 04 — Frequência e check-in
 
-**Estado atual (2026-12-07):** implementação, CI, fluxo HTTP e inspeção visual em Chromium/Firefox/WebKit aprovados após correção do botão de filtros no desktop. PR #31 permanece Draft e sem merge.  
-**Branch:** `feat/bloco-04-frequencia-main`  
+**Estado atual (2026-12-07):** Bloco 04 integrado à `main` pela PR #31 (squash commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). CI Foundation pós-merge #2046 (12/12 jobs) e Playwright E2E #92 (Chromium, Firefox e WebKit) concluídos com sucesso.  
+**Branch de origem:** `feat/bloco-04-frequencia-main`  
 **Commit homologado manualmente na VM:** `d8416a4548708c057874068a8ffd9db2e0e8cf3c`  
-**Base:** `main` após PR #30 (`0bdc295322c9aaa504d40bf6a5e0ca701f1b4109`).  
+**Base integrada:** `main` no commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`.  
 **Objetivo:** recuperar o módulo de frequência da PR histórica #1 de forma isolada, preservando a linha de base integrada dos Blocos 01–03.
 
 ## Escopo incluído nesta branch
@@ -91,7 +91,7 @@ A homologação manual na VM confirma os fluxos HTTP e persistência verificados
 
 As seis capturas desktop/mobile dos três engines foram abertas e inspecionadas. A estrutura dos cartões, o empilhamento mobile e a ausência aparente de sobreposição estão adequados. Foi observado que o botão “Aplicar filtros” quebra o texto em duas linhas no desktop; é um detalhe de acabamento, sem evidência de bloqueio funcional. A tabela mantém rolagem horizontal interna em telas estreitas. Esta revisão de capturas não equivale à inspeção manual em navegador real/dispositivo.
 
-## Atualização — correção visual e validação final (2026-12-07)
+## Atualização — correção visual e validação pré-merge (2026-12-07)
 
 - Commit `20a6842833795988e5fc326f7343ea64d9f4e575` (`fix: manter botão de filtros em uma linha no desktop`).
 - Em `attendance.css`, `.attendance-filter-actions` passou a ocupar todas as colunas do grid (`grid-column: 1 / -1`) e o botão recebeu `white-space: nowrap`.
@@ -109,7 +109,7 @@ As seis capturas desktop/mobile dos três engines foram abertas e inspecionadas.
 - Manter documentado que testes negativos de permissões não são alcançáveis com a matriz de perfis atual; qualquer novo perfil ou mudança de autorização é decisão de produto.
 - Fazer revisão final do diff e dos checks após as atualizações documentais.
 - Não aplicar migration 009 em banco persistente sem backup verificável, inventário de schema/engine/índices e autorização explícita.
-- Não mesclar a PR sem aprovação explícita.
+- [x] PR #31 integrada após autorização explícita; squash merge confirmado em `811fae0`.
 
 ## Limites
 
@@ -121,3 +121,12 @@ A homologação na VM não prova compatibilidade com o XAMPP do Joseph nem com M
 ## Registro histórico da inspeção visual anterior
 
 A inspeção da seção 14 identificou quebra do texto do botão “Aplicar filtros” no desktop. O defeito foi corrigido no commit `20a6842` e revalidado no Playwright E2E #90, com capturas desktop dos três engines confirmando o texto em uma linha. O registro original foi mantido para rastreabilidade.
+
+
+## Pós-merge — 2026-12-07
+
+- PR #31 integrada à `main` por squash no commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`.
+- CI Foundation pós-merge #2046: sucesso, 12/12 jobs.
+- Playwright E2E pós-merge #92: sucesso em Chromium, Firefox e WebKit; etapa de execução E2E e publicação das capturas concluídas.
+- Evidências: [Foundation #2046](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47918026770) · [Playwright #92](https://github.com/Alex5762/academia-alunos-crud/actions/runs/47918026465).
+- O Bloco 04 está integrado e validado automaticamente. A integração não aplica migration 009 ao banco pessoal nem substitui a homologação operacional do ambiente de destino.
