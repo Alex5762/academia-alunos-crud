@@ -2,7 +2,8 @@
 
 **Data do diagnóstico:** 2026-12-06 (America/Sao_Paulo)  
 **Repositório:** Alex5762/academia-alunos-crud  
-**HEAD avaliado:** 42e9e94145be30ca17798bc0a92c461a10e9e6ce  
+**HEAD avaliado originalmente na VM:** 42e9e94145be30ca17798bc0a92c461a10e9e6ce  
+**HEAD integrado atual (`main`, após PR #27):** 3438d21f4aeb628b70a79bb411ae1aa50c110e28  
 **Ambiente de referência:** VM Muse, Ubuntu 24.04.5 LTS  
 **Tipo de banco:** descartável, exclusivo da VM
 
@@ -147,7 +148,7 @@ Estado da cadeia de auditoria: baseline_ultimo_id = 1, baseline_inicializado = 1
 5. **Smoke tests manuais dos Blocos 01/02:** não foram executados e permanecem excluídos deste ciclo.
 6. **Scripts da pasta tests/:** nenhum foi executado durante este diagnóstico.
 7. **HTTPS/proxy:** não foi homologado em infraestrutura real.
-8. **Engine no schema base:** banco.sql não declara ENGINE=InnoDB explicitamente. Nesta VM a tabela alunos ficou InnoDB pelo padrão do servidor. Uma melhoria de robustez separada é declarar o engine no schema base e cobrir isso por CI; nenhuma alteração SQL foi feita neste relatório.
+8. **Engine no schema base:** após o diagnóstico original, a PR #27 declarou `ENGINE=InnoDB` em `banco.sql` e adicionou asserção no teste de migração antes das migrations dependentes de FKs. A alteração foi integrada no commit `3438d21f4aeb628b70a79bb411ae1aa50c110e28`; a CI confirmou em MySQL 8.0 e MariaDB 10.11. A alteração não converte tabelas já existentes.
 9. **Migration 005:** é DDL sem transação; uma falha parcial exigiria parar e avaliar a recuperação. Não houve falha nessa instalação.
 10. **Migration 008:** não é reexecutável; o marcador anterior à instalação dos triggers foi inserido na ordem correta.
 
@@ -180,10 +181,22 @@ Não executar como parte desta retomada:
 
 Qualquer ampliação desses limites exige decisão explícita separada.
 
-## 9. Próximas melhorias possíveis
+## 9. Próximas validações possíveis
 
-- Criar uma alteração isolada para declarar ENGINE=InnoDB em banco.sql e adicionar/confirmar um teste automatizado que valide a engine do schema base.
 - Planejar smoke tests permitidos em ambiente descartável, respeitando as exclusões da seção 6.
 - Se necessário, preparar homologação HTTPS em ambiente com proxy real, sem inventar IPs ou valores de infraestrutura.
 
 **Conclusão:** o FitControl possui evidência de instalação limpa e inspeção estrutural em uma VM Muse com PHP 8.2.36 e MariaDB 10.11.14, além da CI pós-merge aprovada. O banco real do notebook não foi acessado; a instalação Windows/XAMPP não é requisito para continuar usando a VM como ambiente de homologação.
+
+
+## 10. Atualização posterior — PR #27 (07/12/2026)
+
+A melhoria de engine que estava listada como possibilidade na seção 9 foi concluída depois do diagnóstico da VM:
+
+- PR [#27](https://github.com/Alex5762/academia-alunos-crud/pull/27) foi integrada.
+- Merge commit e HEAD atual da `main`: `3438d21f4aeb628b70a79bb411ae1aa50c110e28`.
+- `banco.sql` declara explicitamente `ENGINE=InnoDB` para a tabela base `alunos`.
+- `tests/migration-block-03.sh` verifica a engine após importar o schema base e antes das migrations que dependem de FKs.
+- A CI validou a mudança em MySQL 8.0 e MariaDB 10.11; PR e validação pós-merge concluíram com **14/14 checks aprovados**, incluindo Playwright E2E e SonarCloud.
+
+Esta atualização não altera os fatos históricos da instalação da VM nem amplia o escopo executado nela. A engine explícita é garantida em novas criações; tabelas existentes não são convertidas automaticamente.
