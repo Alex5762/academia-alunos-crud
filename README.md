@@ -1,4 +1,4 @@
-# Academia Alunos CRUD — fundação segura
+# FitControl — Academia Alunos CRUD
 
 Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original de alunos e acrescenta autenticação individual, autorização por perfil e auditoria transacional.
 
