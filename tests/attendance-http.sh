@@ -97,7 +97,10 @@ SUCCESS_STATUS="$(curl -sS -o "$TMP_DIR/checkin-created.html" -w '%{http_code}' 
 curl -fsS -b "$JAR" -c "$JAR" "$BASE_URL/checkins.php" -o "$TMP_DIR/checkins-after.html"
 grep -Fq 'Aluno HTTP Frequência' "$TMP_DIR/checkins-after.html" || fail "Histórico não exibiu o check-in recém-criado."
 grep -Fq 'Check-in #' "$TMP_DIR/checkins-after.html" || fail "Mensagem de sucesso não foi exibida após o redirect."
-TOKEN="$(get_token "$TMP_DIR/checkins-after.html")"
+# Após o check-in, o aluno deixa a lista elegível e o formulário some.
+# Obtemos o token CSRF ainda ativo no formulário de logout do painel.
+curl -fsS -b "$JAR" -c "$JAR" "$BASE_URL/index.php" -o "$TMP_DIR/dashboard-after.html"
+TOKEN="$(get_token "$TMP_DIR/dashboard-after.html")"
 DUPLICATE_STATUS="$(curl -sS -o "$TMP_DIR/checkin-duplicate.html" -w '%{http_code}' -b "$JAR" -c "$JAR" "$BASE_URL/registrar-checkin.php" \
     --data-urlencode "token=$TOKEN" --data-urlencode "aluno_id=$STUDENT_ID")"
 [[ "$DUPLICATE_STATUS" == "303" ]] || fail "Duplicidade diária deveria retornar ao histórico com 303; recebeu $DUPLICATE_STATUS."
