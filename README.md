@@ -103,7 +103,7 @@ A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migr
 
 ## Escopo futuro
 
-Frequência, financeiro, grade, dashboard e relatórios serão integrados em PRs independentes, com suas migrations e regressões próprias. Planos e matrículas pertencem ao Bloco 03 desta etapa. A migration 010 permanece fora desta etapa.
+Frequência e check-in foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). Financeiro, grade fixa, dashboard e relatórios permanecem fora da linha integrada descrita nesta etapa e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03. A migration 010 permanece fora da linha integrada atual.
 
 
 ### Rate limit e auditoria de autenticação
