@@ -116,7 +116,7 @@ MANAGER_PASSWORD="GestorAttendanceHTTP-2026!"
 MANAGER_JAR="$TMP_DIR/manager.cookies"
 MANAGER_FIXTURE="$(MANAGER_PASSWORD="$MANAGER_PASSWORD" php <<'PHP'
 <?php
-require_once __DIR__ . '/../src/Security/PasswordPolicy.php';
+require_once getcwd() . '/src/Security/PasswordPolicy.php';
 $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', getenv('DB_HOST'), getenv('DB_PORT'), getenv('DB_NAME'));
 $pdo = new PDO($dsn, getenv('DB_USER'), getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $passwordHash = \FitControl\Security\PasswordPolicy::hash((string) getenv('MANAGER_PASSWORD'));
