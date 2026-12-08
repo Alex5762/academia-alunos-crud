@@ -17,6 +17,7 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Catálogo de planos com rascunhos, ativação/inativação e preservação dos snapshots contratados.
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
 - Revisão de vínculos legados com evidência, histórico append-only e retificação auditada de vigência.
+- Núcleo financeiro transacional (Bloco 05): cobrança inicial criada atomicamente com a matrícula, registro de pagamentos parciais/integrais com idempotência e auditoria, consulta de histórico e indicadores/relatórios no domínio.
 
 ## Tecnologias
 
@@ -32,9 +33,9 @@ Ambiente validado em 06/12/2026:
 - MariaDB 10.11.14;
 - Apache 2.4.58.
 
-A instalação limpa foi aprovada em banco descartável `academia_alunos`, com migrations 001–008 e 015, cadeia de auditoria inicializada e inspeção estrutural concluída. A CI pós-merge da PR #25 também terminou com 13/13 jobs aprovados.
+A instalação limpa e a inspeção estrutural foram aprovadas em banco descartável `academia_alunos`. Na homologação de referência de 06/12, foram aplicadas as migrations 001–009 e 015; a cadeia de auditoria foi inicializada e inspecionada. A CI pós-merge da PR #25 também terminou com 13/13 jobs aprovados.
 
-**Limites dessa evidência:** não representa o banco pessoal do notebook Windows, não valida MariaDB 10.4.32, não inclui a migration 016, não registra smoke tests manuais dos Blocos 01/02 e não homologa HTTPS/proxy real.
+**Limites dessa evidência:** não representa o banco pessoal do notebook Windows, não valida MariaDB 10.4.32, não inclui as migrations financeiras 010–013 nem a migration 016, não registra smoke tests manuais dos Blocos 01/02 e não homologa HTTPS/proxy real. As migrations financeiras integradas pela PR #33 ainda não foram aplicadas à VM Muse.
 
 - Procedimento de retomada e diagnóstico: `docs/runbook-homologacao-vm-muse.md`.
 - Evidências detalhadas: `docs/relatorio-homologacao-vm-muse-2026-12-06.md`.
@@ -59,16 +60,22 @@ A instalação limpa foi aprovada em banco descartável `academia_alunos`, com m
 6. Antes da migration 008, grave o marcador histórico:
    `INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id) VALUES (NULL, 'evento_legado_baseline', 'sistema', NULL);`
 7. Execute `database/migrations/008_audit_integrity_chain.sql`.
-8. Execute `database/migrations/015_student_status_constraint.sql` (MySQL 8.0.16+ ou MariaDB 10.11).
-9. Execute `database/migrations/016_student_email_unique.sql` para exigir e-mail exclusivo por aluno.
-10. Inicialize e verifique a cadeia:
+8. Execute `database/migrations/009_attendance_checkins.sql` para frequência e check-in.
+9. Execute as migrations financeiras 010–013, nesta ordem:
+   - `database/migrations/010_financeiro.sql`
+   - `database/migrations/011_pagamento_idempotencia.sql`
+   - `database/migrations/012_pagamentos_append_only.sql`
+   - `database/migrations/013_financeiro_valores_positivos.sql`
+10. Execute `database/migrations/015_student_status_constraint.sql` (MySQL 8.0.16+ ou MariaDB 10.11).
+11. Execute `database/migrations/016_student_email_unique.sql` para exigir e-mail exclusivo por aluno.
+12. Inicialize e verifique a cadeia:
    `php scripts/inicializar-integridade-auditoria.php`
-11. Provisione o primeiro Administrador:
+13. Provisione o primeiro Administrador:
    `php scripts/provisionar-usuario.php`
    Informe nome e e-mail quando solicitado e copie a senha temporária exibida. Ela será solicitada somente no primeiro login.
-12. Acesse `http://localhost/academia-alunos-crud/`.
+14. Acesse `http://localhost/academia-alunos-crud/`.
 
-A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como ativos. As migrations 005/006 criam catálogo, matrículas e revisão inicial dos vínculos legados; a 006 preserva o texto original de `alunos.plano` e não inventa matrículas, preços ou vigências. A migration 015 adiciona uma constraint CHECK que só aceita `0` ou `1`. A migration 016 cria uma restrição UNIQUE em `alunos.email`; a consulta inicial lista colisões conforme a collation da coluna e o índice falha se houver duplicidades, sem apagar ou mesclar registros. Resolva os casos manualmente antes de repetir a migration. Execute cada migration uma única vez, na ordem documentada, após backup e inspeção do banco.
+A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como ativos. As migrations 005/006 criam catálogo, matrículas e revisão inicial dos vínculos legados; a 006 preserva o texto original de `alunos.plano` e não inventa matrículas, preços ou vigências. A migration 009 cria a persistência de frequência e check-in. As migrations 010–013 criam cobranças e pagamentos, idempotência, proteção append-only e constraints de valores positivos; a migration 010 não gera cobranças retroativas para matrículas antigas. A migration 015 adiciona uma constraint CHECK que só aceita `0` ou `1`. A migration 016 cria uma restrição UNIQUE em `alunos.email`; a consulta inicial lista colisões conforme a collation da coluna e o índice falha se houver duplicidades, sem apagar ou mesclar registros. Resolva os casos manualmente antes de repetir a migration. Execute cada migration uma única vez, na ordem documentada, após backup e inspeção do banco.
 
 ### Cuidados obrigatórios antes de liberar o sistema
 
@@ -99,11 +106,15 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 
 **Execute testes de persistência e migrations somente em banco descartável, nunca no banco de uso do XAMPP ou em produção.** Os scripts de banco criam fixtures, tabelas temporárias, usuários e eventos de auditoria; alguns usuários de fixture permanecem por causa das FKs append-only. O script `tests/prepare-block-03-test-database.sh` importa o schema base e aplica migrations da fundação, enquanto `tests/migration-block-03.sh` importa o schema e executa migrations 001–008/015 e a carga legada. Eles não são scripts de atualização do banco da aplicação e não devem ser repetidos sobre um banco persistente.
 
-A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migrations e integridade transacional em MySQL 8.0 e MariaDB 10.11. Os testes do Bloco 03 cobrem migrations 005/006, compatibilidade InnoDB, preservação/reexecução da carga legada, cálculo temporal, catálogo, criação/cancelamento de matrículas, revisão, retificação, rollback e concorrência. A migration 016 (`database/migrations/016_student_email_unique.sql`) também é exercitada em banco descartável: o fluxo valida colisões existentes antes de criar o índice UNIQUE `uq_alunos_email`, sem apagar ou mesclar registros. O teste `tests/migration-block-03.sh` aplica a migration 016 antes das fixtures legadas de 005/006; `tests/prepare-block-03-test-database.sh` prepara o banco descartável dos testes de domínio com as migrations 015 e 016. A integração HTTP cobre autenticação, CSRF, RBAC, CRUD protegido, unicidade do e-mail no cadastro/edição, catálogo, snapshots, cancelamento, revisão legada e revogação de sessões paralelas.
+A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migrations e integridade transacional em MySQL 8.0 e MariaDB 10.11. Os testes do Bloco 03 cobrem migrations 005/006, compatibilidade InnoDB, preservação/reexecução da carga legada, cálculo temporal, catálogo, criação/cancelamento de matrículas, revisão, retificação, rollback e concorrência. O Bloco 05 tem testes de domínio e persistência para cobranças, pagamentos parciais/integrais, idempotência, concorrência, append-only, relatórios e períodos civis; as migrations 010–013 são aplicadas somente nos bancos descartáveis da CI. A migration 016 (`database/migrations/016_student_email_unique.sql`) também é exercitada em banco descartável: o fluxo valida colisões existentes antes de criar o índice UNIQUE `uq_alunos_email`, sem apagar ou mesclar registros. O teste `tests/migration-block-03.sh` aplica a migration 016 antes das fixtures legadas de 005/006; `tests/prepare-block-03-test-database.sh` prepara o banco descartável dos testes de domínio com as migrations 015 e 016. A integração HTTP cobre autenticação, CSRF, RBAC, CRUD protegido, unicidade do e-mail no cadastro/edição, catálogo, snapshots, cancelamento, revisão legada e revogação de sessões paralelas.
 
 ## Escopo futuro
 
-Frequência e check-in foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). Financeiro, grade fixa, dashboard e relatórios permanecem fora da linha integrada descrita nesta etapa e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03. A migration 010 permanece fora da linha integrada atual.
+Frequência e check-in (Bloco 04) foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). O núcleo financeiro (Bloco 05) foi integrado pela PR #33, squash commit `0d5919e1c55fda07644797f76ba6eef30f8881b9`, com migrations 010–013, criação transacional de cobranças, serviços de pagamento e consultas/indicadores de relatório.
+
+**Limite funcional do Bloco 05:** esta integração entrega a camada de domínio e persistência, não telas de operação financeira. Ainda não existem telas para consultar cobranças/histórico e registrar pagamentos, dashboard financeiro visual, checkout online, integração Stripe/Mercado Pago, webhooks de confirmação ou fluxo próprio de estorno/devolução. Esses itens ficam no backlog para uma etapa posterior; não são considerados entregues pela PR #33.
+
+Planos e matrículas pertencem ao Bloco 03. A grade fixa e as telas de dashboard/relatórios para apresentação continuam fora da linha integrada atual. A PR #1, “transforma CRUD em dashboard FitControl para portfólio”, permanece Draft, sem merge e divergente da `main`; não deve ser usada como evidência de integração.
 
 
 ### Rate limit e auditoria de autenticação
