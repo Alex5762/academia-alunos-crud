@@ -670,24 +670,6 @@ try {
     assertFinance($balanceChargeId > 0, 'A matrícula da corrida de saldo precisa ter cobrança.');
     $chargeIds[] = $balanceChargeId;
 
-    // Matrícula isolada para disputar pagamento versus cancelamento.
-    $cancellationRaceEnrollmentId = $enrollmentService->create(
-        $studentIds[4], $planIds[0], $actorId, financeDate('2026-12-20 09:00:00')
-    );
-    $enrollmentIds[] = $cancellationRaceEnrollmentId;
-    $cancellationRaceChargeQuery = $pdo->prepare('SELECT id FROM cobrancas WHERE matricula_id = :id');
-    $cancellationRaceChargeQuery->execute(['id' => $cancellationRaceEnrollmentId]);
-    $cancellationRaceChargeId = (int) $cancellationRaceChargeQuery->fetchColumn();
-    assertFinance($cancellationRaceChargeId > 0, 'A matrícula da corrida pagamento/cancelamento precisa ter cobrança.');
-    $chargeIds[] = $cancellationRaceChargeId;
-    runFinanceCancellationPaymentRace(
-        $pdo,
-        $studentIds[4],
-        $cancellationRaceEnrollmentId,
-        $cancellationRaceChargeId,
-        $actorId
-    );
-
     $raceKey = bin2hex(random_bytes(16));
     $raceObservation = 'Pagamento simultâneo com a mesma chave';
     $racePaymentId = runFinanceIdempotencyRace(
@@ -1187,6 +1169,24 @@ try {
     assertFinance(
         $expectedCollectibleCents === 6000 && $expectedReviewCents === 25000,
         'Fixtures devem preservar R$ 60,00 cobráveis e R$ 250,00 em revisão, após os pagamentos parciais adicionais.'
+    );
+
+    // Matrícula isolada para disputar pagamento versus cancelamento.
+    $cancellationRaceEnrollmentId = $enrollmentService->create(
+        $studentIds[4], $planIds[0], $actorId, financeDate('2026-12-20 09:00:00')
+    );
+    $enrollmentIds[] = $cancellationRaceEnrollmentId;
+    $cancellationRaceChargeQuery = $pdo->prepare('SELECT id FROM cobrancas WHERE matricula_id = :id');
+    $cancellationRaceChargeQuery->execute(['id' => $cancellationRaceEnrollmentId]);
+    $cancellationRaceChargeId = (int) $cancellationRaceChargeQuery->fetchColumn();
+    assertFinance($cancellationRaceChargeId > 0, 'A matrícula da corrida pagamento/cancelamento precisa ter cobrança.');
+    $chargeIds[] = $cancellationRaceChargeId;
+    runFinanceCancellationPaymentRace(
+        $pdo,
+        $studentIds[4],
+        $cancellationRaceEnrollmentId,
+        $cancellationRaceChargeId,
+        $actorId
     );
 
     $audit = $pdo->prepare(
