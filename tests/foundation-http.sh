@@ -507,7 +507,13 @@ if [[ "${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     ENROLLMENT_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao = 'matricula_criada' AND entidade = 'matriculas' AND entidade_id = $ENROLLMENT_ID")"
     [[ "$ENROLLMENT_AUDIT" == "1" ]] || fail "Criação de matrícula não foi auditada exatamente uma vez."
     CHARGE_TABLE_COUNT="$(db_value "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cobrancas'")"
-    [[ "$CHARGE_TABLE_COUNT" == "0" ]] || fail "O Bloco 03 não deve criar nem depender da tabela financeira cobrancas."
+    [[ "$CHARGE_TABLE_COUNT" == "1" ]] || fail "A migração financeira deveria disponibilizar a tabela cobrancas."
+    CHARGE_ID="$(db_value "SELECT id FROM cobrancas WHERE matricula_id = $ENROLLMENT_ID")"
+    [[ "$CHARGE_ID" =~ ^[1-9][0-9]*$ ]] || fail "A contratação não gerou a cobrança inicial vinculada à matrícula."
+    INITIAL_CHARGE_COUNT="$(db_value "SELECT COUNT(*) FROM cobrancas WHERE id = $CHARGE_ID AND valor_total = 149.90 AND data_vencimento = '2027-01-10' AND criado_por = $ADMIN_ID AND cancelada_em_utc IS NULL")"
+    [[ "$INITIAL_CHARGE_COUNT" == "1" ]] || fail "A cobrança inicial não preservou valor, vencimento, responsável e estado."
+    CHARGE_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao = 'cobranca_criada' AND entidade = 'cobrancas' AND entidade_id = $CHARGE_ID")"
+    [[ "$CHARGE_AUDIT" == "1" ]] || fail "A criação da cobrança não foi auditada exatamente uma vez."
 
     TOKEN="$(get_token "$TMP_DIR/block03-enrollment-created.html")"
     BOUNDARY_CANCEL_REASON="$(php -r 'echo str_repeat("ç", 255);')"
@@ -525,6 +531,35 @@ if [[ "${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
     CANCEL_REASON_CHARS="$(db_value "SELECT CHAR_LENGTH(motivo_cancelamento) FROM matriculas WHERE id = $ENROLLMENT_ID")"
     CANCEL_REASON_BYTES="$(db_value "SELECT LENGTH(motivo_cancelamento) FROM matriculas WHERE id = $ENROLLMENT_ID")"
     [[ "$CANCEL_REASON_CHARS" == "255" && "$CANCEL_REASON_BYTES" -gt 255 ]] || fail "O endpoint não preservou o limite de 255 caracteres Unicode."
+
+    # A cobrança sem pagamentos só pode ser cancelada depois do cancelamento contratual.
+    CHARGE_ID="$CHARGE_ID" ADMIN_ID="$ADMIN_ID" php -r '
+        require_once __DIR__ . "/src/Domain/Finance/FinanceService.php";
+        $dsn = sprintf(
+            "mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",
+            getenv("DB_HOST"),
+            getenv("DB_PORT"),
+            getenv("DB_NAME")
+        );
+        $pdo = new PDO($dsn, getenv("DB_USER"), getenv("DB_PASSWORD"), [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $clock = static fn (): DateTimeImmutable => new DateTimeImmutable(
+            "now",
+            new DateTimeZone("America/Sao_Paulo")
+        );
+        $financeClass = "FitControl" . chr(92) . "Domain" . chr(92) . "Finance" . chr(92) . "FinanceService";
+        $finance = new $financeClass($pdo, $clock);
+        $finance->cancelUnpaidCharge(
+            (int) getenv("CHARGE_ID"),
+            (int) getenv("ADMIN_ID"),
+            "Contrato cancelado no teste HTTP do Bloco 03"
+        );
+    '
+    CANCELLED_CHARGE_COUNT="$(db_value "SELECT COUNT(*) FROM cobrancas WHERE id = $CHARGE_ID AND cancelada_em_utc IS NOT NULL AND motivo_cancelamento = 'Contrato cancelado no teste HTTP do Bloco 03'")"
+    [[ "$CANCELLED_CHARGE_COUNT" == "1" ]] || fail "A cobrança sem pagamentos não foi cancelada após o cancelamento da matrícula."
+    CHARGE_CANCEL_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao = 'cobranca_cancelada' AND entidade = 'cobrancas' AND entidade_id = $CHARGE_ID")"
+    [[ "$CHARGE_CANCEL_AUDIT" == "1" ]] || fail "O cancelamento da cobrança não foi auditado exatamente uma vez."
 
     TOKEN="$(get_token "$TMP_DIR/block03-enrollment-cancelled.html")"
     OVER_LIMIT_CANCEL_REASON="$(php -r 'echo str_repeat("ç", 256);')"
