@@ -452,3 +452,60 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/foundation-http.sh
+
+  block-05-finance:
+    name: Block 05 finance (${{ matrix.database-name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database-name: MySQL 8.0
+            image: mysql:8.0
+          - database-name: MariaDB 10.11
+            image: mariadb:10.11
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: academia_alunos
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Install MySQL-compatible client
+        run: sudo apt-get update && sudo apt-get install --yes default-mysql-client
+      - name: Prepare isolated schema through Block 05
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: bash tests/prepare-finance-test-database.sh
+      - name: Validate financial pure-domain rules
+        run: |
+          php tests/finance-money-format.php
+          php tests/finance-dashboard-status.php
+          php tests/report-period.php
+      - name: Validate financial ledger, constraints, reports and concurrency
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: php tests/database-finance.php
