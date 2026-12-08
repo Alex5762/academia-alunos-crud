@@ -80,7 +80,7 @@ $existingTables = $pdo->prepare(
     'SELECT COUNT(*)
      FROM information_schema.TABLES
      WHERE TABLE_SCHEMA = DATABASE()
-       AND TABLE_NAME IN (\'planos\', \'matriculas\', \'revisoes_legado\')'
+       AND TABLE_NAME IN (\'planos\', \'matriculas\', \'revisoes_legado\', \'cobrancas\')'
 );
 $existingTables->execute();
 
@@ -133,6 +133,32 @@ try {
                 ON UPDATE CASCADE ON DELETE RESTRICT,
             CONSTRAINT fk_create_test_plan
                 FOREIGN KEY (plano_id) REFERENCES planos (id)
+                ON UPDATE CASCADE ON DELETE RESTRICT
+        ) ENGINE=InnoDB"
+    );
+
+    // O serviço de matrícula agora cria a cobrança inicial na mesma transação.
+    // Esta tabela mínima reproduz o contrato necessário sem depender de migrations globais.
+    $pdo->exec(
+        "CREATE TABLE cobrancas (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            matricula_id BIGINT UNSIGNED NOT NULL,
+            valor_total DECIMAL(10,2) NOT NULL,
+            data_vencimento DATE NOT NULL,
+            criado_por INT UNSIGNED NOT NULL,
+            criado_em_utc DATETIME NOT NULL,
+            cancelada_em_utc DATETIME NULL,
+            cancelada_por INT UNSIGNED NULL,
+            motivo_cancelamento VARCHAR(255) NULL,
+            UNIQUE KEY uq_create_test_charge_enrollment (matricula_id),
+            CONSTRAINT fk_create_test_charge_enrollment
+                FOREIGN KEY (matricula_id) REFERENCES matriculas (id)
+                ON UPDATE CASCADE ON DELETE RESTRICT,
+            CONSTRAINT fk_create_test_charge_actor
+                FOREIGN KEY (criado_por) REFERENCES usuarios (id)
+                ON UPDATE CASCADE ON DELETE RESTRICT,
+            CONSTRAINT fk_create_test_charge_cancel_actor
+                FOREIGN KEY (cancelada_por) REFERENCES usuarios (id)
                 ON UPDATE CASCADE ON DELETE RESTRICT
         ) ENGINE=InnoDB"
     );
@@ -308,6 +334,17 @@ try {
     assertCreation((int) $monthly['dia_referencia_calendario'] === 10, 'Referência mensal deve preservar o dia inicial.');
     assertCreation($monthly['origem'] === 'SISTEMA', 'Matrícula operacional deve ter origem SISTEMA.');
 
+    $monthlyChargeQuery = $pdo->prepare(
+        'SELECT id, valor_total, data_vencimento, criado_por
+         FROM cobrancas WHERE matricula_id = :matricula_id'
+    );
+    $monthlyChargeQuery->execute(['matricula_id' => $monthlyId]);
+    $monthlyCharge = $monthlyChargeQuery->fetch();
+    assertCreation(is_array($monthlyCharge), 'Matrícula criada deve gerar a cobrança inicial.');
+    assertCreation($monthlyCharge['valor_total'] === '149.90', 'Cobrança deve preservar o preço contratado.');
+    assertCreation($monthlyCharge['data_vencimento'] === '2026-01-10', 'Vencimento deve usar a data civil local de início.');
+    assertCreation((int) $monthlyCharge['criado_por'] === $actorId, 'Cobrança deve identificar o funcionário responsável.');
+
     $audit = $pdo->prepare(
         "SELECT COUNT(*) FROM auditoria
          WHERE usuario_id = :user_id
@@ -317,6 +354,16 @@ try {
     );
     $audit->execute(['user_id' => $actorId, 'enrollment_id' => $monthlyId]);
     assertCreation((int) $audit->fetchColumn() === 1, 'Criação precisa gerar exatamente uma auditoria.');
+
+    $chargeAudit = $pdo->prepare(
+        "SELECT COUNT(*) FROM auditoria
+         WHERE usuario_id = :user_id
+           AND acao = 'cobranca_criada'
+           AND entidade = 'cobrancas'
+           AND entidade_id = :charge_id"
+    );
+    $chargeAudit->execute(['user_id' => $actorId, 'charge_id' => $monthlyCharge['id']]);
+    assertCreation((int) $chargeAudit->fetchColumn() === 1, 'Criação precisa auditar a cobrança inicial.');
 
     // Plano inativo/rascunho e aluno inativo não permitem contratação.
     assertCreationRejected(
@@ -399,7 +446,7 @@ try {
         'Início passado deve ser rejeitado'
     );
 
-    // Falha de auditoria após o INSERT precisa reverter a matrícula recém-criada.
+    // Falha ao inserir a cobrança (funcionário inexistente) precisa reverter a matrícula recém-criada.
     $countBeforeFailure = (int) $pdo->query(
         'SELECT COUNT(*) FROM matriculas WHERE aluno_id = ' . $studentIds[8]
     )->fetchColumn();
@@ -410,7 +457,7 @@ try {
             4_000_000_000,
             creationLocalDate('2026-04-10 09:00:00')
         ),
-        'Falha na FK da auditoria deve provocar rollback',
+        'Falha na FK da cobrança deve provocar rollback integral',
         PDOException::class
     );
 
@@ -427,6 +474,11 @@ try {
     // e sua FK usa ON DELETE RESTRICT. Não executar estes testes em banco de aplicação.
     if ($enrollmentIds !== []) {
         $placeholders = implode(',', array_fill(0, count($enrollmentIds), '?'));
+        $deleteCharges = $pdo->prepare(
+            "DELETE FROM cobrancas WHERE matricula_id IN ({$placeholders})"
+        );
+        $deleteCharges->execute($enrollmentIds);
+
         $deleteEnrollments = $pdo->prepare(
             "DELETE FROM matriculas WHERE id IN ({$placeholders})"
         );
@@ -448,6 +500,7 @@ try {
 
 
     $pdo->exec('DROP TABLE IF EXISTS revisoes_legado');
+    $pdo->exec('DROP TABLE IF EXISTS cobrancas');
     $pdo->exec('DROP TABLE IF EXISTS matriculas');
     $pdo->exec('DROP TABLE IF EXISTS planos');
 }
