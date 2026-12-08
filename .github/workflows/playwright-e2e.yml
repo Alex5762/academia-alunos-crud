@@ -69,10 +69,15 @@ jobs:
           DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
         run: bash tests/provision-user.sh
 
-      - name: Apply Block 04 migration to isolated Playwright database
+      - name: Apply Block 04 and Block 05 migrations to isolated Playwright database
         env:
           MYSQL_PWD: "${{ github.run_id }}-${{ github.run_attempt }}"
-        run: mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/009_attendance_checkins.sql
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/009_attendance_checkins.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/010_financeiro.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/011_pagamento_idempotencia.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/012_pagamentos_append_only.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/013_financeiro_valores_positivos.sql
 
       - name: Install Playwright and browser dependencies
         run: |
