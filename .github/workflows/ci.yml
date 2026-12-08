@@ -441,6 +441,15 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/provision-user.sh
+      - name: Apply Block 04 and Block 05 persistence migrations
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/009_attendance_checkins.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/010_financeiro.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/011_pagamento_idempotencia.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/012_pagamentos_append_only.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --database=academia_alunos < database/migrations/013_financeiro_valores_positivos.sql
       - name: Verify Block 03 authenticated HTTP flows
         env:
           FITCONTROL_BLOCK_03: '1'
