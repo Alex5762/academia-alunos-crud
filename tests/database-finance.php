@@ -145,7 +145,7 @@ function runFinancePaymentWorker(array $arguments): never
  */
 function runFinanceCancellationWorker(array $arguments): never
 {
-    if (count($arguments) !== 6) {
+    if (count($arguments) !== 5) {
         throw new InvalidArgumentException('Argumentos incompletos no worker de cancelamento financeiro.');
     }
 
