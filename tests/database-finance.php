@@ -164,7 +164,7 @@ function runFinanceCancellationWorker(array $arguments): never
     $clock = static fn (): DateTimeImmutable => financeDate('2026-11-22 10:00:00');
     $service = new EnrollmentCancellationService($pdo, $clock);
 
-    fwrite(STDOUT, "READY\\n");
+    fwrite(STDOUT, "READY\n");
     fflush(STDOUT);
 
     try {
@@ -174,15 +174,15 @@ function runFinanceCancellationWorker(array $arguments): never
             $actorId,
             'Corrida concorrente entre cancelamento e pagamento'
         );
-        fwrite(STDOUT, "CANCELLED\\n");
+        fwrite(STDOUT, "CANCELLED\n");
         fflush(STDOUT);
         exit(0);
     } catch (DomainException $exception) {
-        fwrite(STDOUT, 'REJECTED=' . $exception->getMessage() . "\\n");
+        fwrite(STDOUT, 'REJECTED=' . $exception->getMessage() . "\n");
         fflush(STDOUT);
         exit(0);
     } catch (Throwable $exception) {
-        fwrite(STDERR, get_class($exception) . ': ' . $exception->getMessage() . "\\n");
+        fwrite(STDERR, get_class($exception) . ': ' . $exception->getMessage() . "\n");
         exit(1);
     }
 }
@@ -253,7 +253,7 @@ function runFinanceCancellationPaymentRace(
             $signal = fgets($worker['pipes'][1]);
             $metadata = stream_get_meta_data($worker['pipes'][1]);
             assertFinance(
-                $signal === "READY\\n" && empty($metadata['timed_out']),
+                $signal === "READY\n" && empty($metadata['timed_out']),
                 'Worker de ' . $name . ' não confirmou prontidão antes da liberação do lock.'
             );
         }
@@ -573,7 +573,7 @@ if (($argv[1] ?? '') === '--cancellation-worker') {
     try {
         runFinanceCancellationWorker($argv);
     } catch (Throwable $exception) {
-        fwrite(STDERR, get_class($exception) . ': ' . $exception->getMessage() . "\\n");
+        fwrite(STDERR, get_class($exception) . ': ' . $exception->getMessage() . "\n");
         exit(1);
     }
 }
