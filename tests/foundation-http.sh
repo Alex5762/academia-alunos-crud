@@ -548,7 +548,8 @@ if [[ "${FITCONTROL_BLOCK_03:-0}" == "1" ]]; then
             "now",
             new DateTimeZone("America/Sao_Paulo")
         );
-        $finance = new FitControl\Domain\Finance\FinanceService($pdo, $clock);
+        $financeClass = "FitControl" . chr(92) . "Domain" . chr(92) . "Finance" . chr(92) . "FinanceService";
+        $finance = new $financeClass($pdo, $clock);
         $finance->cancelUnpaidCharge(
             (int) getenv("CHARGE_ID"),
             (int) getenv("ADMIN_ID"),
