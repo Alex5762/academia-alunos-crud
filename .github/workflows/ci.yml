@@ -462,6 +462,13 @@ jobs:
           DB_PASSWORD: root
         run: bash tests/foundation-http.sh
       - name: Start PHP server for Block 05 HTTP tests
+        env:
+          APP_ENV: production
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
         run: |
           PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8080 -t . >/tmp/fitcontrol-finance-http.log 2>&1 &
           echo $! >/tmp/fitcontrol-finance-http.pid
