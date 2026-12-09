@@ -17,6 +17,8 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Catálogo de planos com rascunhos, ativação/inativação e preservação dos snapshots contratados.
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
 - Revisão de vínculos legados com evidência, histórico append-only e retificação auditada de vigência.
+- Frequência e check-in manual, com validação de elegibilidade, histórico, filtros e indicadores; não inclui biometria, QR code ou controle de acesso físico.
+- Fundação financeira parcial: cobranças vinculadas a matrículas, pagamentos parciais, idempotência, imutabilidade e relatórios de domínio. A interface/fluxo HTTP financeiro e gateways de pagamento ainda não estão integrados.
 
 ## Tecnologias
 
