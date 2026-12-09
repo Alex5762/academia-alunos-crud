@@ -1,15 +1,15 @@
 # Matriz de rastreabilidade e validação dos blocos — FitControl
 
-**Data de referência:** 2026-12-08  
+**Data de referência:** 2026-12-09  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `c3c4896017424ff9216f90755271dedf70e9806f`  
-**Commit integrado mais recente:** `c3c4896017424ff9216f90755271dedf70e9806f`
+**Base funcional integrada (`main`):** `681dc20dd7192a4018da3f464324764aab95d2da`  
+**Commit integrado mais recente:** `681dc20dd7192a4018da3f464324764aab95d2da`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #31 (2026-12-07):** o Bloco 04 — Frequência e check-in — está integrado à `main` pelo squash commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`. A CI Foundation pós-merge #2046 concluiu com 12/12 jobs aprovados e o Playwright E2E pós-merge #92 concluiu com sucesso em Chromium, Firefox e WebKit. A seção 6 foi atualizada para refletir o escopo integrado; as pendências operacionais dos Blocos 01–03 e de infraestrutura permanecem.
+**Atualização pós-merge da PR #36 (2026-12-09):** a matriz foi atualizada após a integração da PR #35. A validação pós-merge do commit `681dc20` concluiu com 16/16 checks aprovados: CI Foundation com 14 jobs, Playwright #109 em Chromium/Firefox/WebKit e SonarCloud. O Bloco 05 possui componentes de domínio e persistência financeira integrados e testados em CI, mas ainda não possui fluxo HTTP/tela financeira integrado na `main`; isso não equivale à entrega completa do módulo financeiro.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -17,6 +17,7 @@
 | **02 — Gestão de alunos** | CRUD protegido, busca/filtros, situação ativo/inativo, detalhes e histórico, e-mail único | Migrations em MySQL/MariaDB, HTTP e Playwright em Chromium/Firefox/WebKit | Conferência visual/manual em ambiente local e dispositivo real |
 | **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência, HTTP positivo e Playwright em Chromium/Firefox/WebKit | Inspeção visual/manual e smoke test local/VM ainda pendentes |
 | **04 — Frequência e check-in** | Check-in manual, elegibilidade de aluno/matrícula, histórico, filtros e indicadores | Migration 009, domínio, persistência, concorrência, HTTP e Playwright em Chromium/Firefox/WebKit; PR #31 integrada; CI pós-merge #2046 e Playwright #92 aprovados | Smoke test integrado no ambiente de destino e revisão operacional do banco antes de aplicar migration em banco persistente |
+| **05 — Financeiro (fundação parcial)** | Migrations 010–013, criação transacional de cobrança, registro de pagamentos parciais, idempotência, imutabilidade, cancelamento de cobrança sem pagamentos e consultas/relatórios financeiros de domínio | `block-05-finance` em MySQL 8.0 e MariaDB 10.11; testes de domínio, persistência, concorrência, relatórios, auditoria e cleanup; Foundation pós-merge #2063 e Playwright #109 aprovados | Fluxo HTTP/RBAC e interface financeira não integrados à `main`; estorno/devolução e gateway/checkout não implementados; homologação operacional em banco persistente pendente |
 
 **Leitura correta do estado:** os três blocos têm evidência automatizada relevante na `main`. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
@@ -127,11 +128,15 @@ Estas mudanças não são blocos funcionais adicionais, mas elevam a linha de ba
 
 A homologação do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` requer ambiente HTTPS/proxy real e não pode ser substituída pelos testes simulados da CI.
 
-## 6. O que não está contabilizado como bloco implementado
+## 6. Escopo integrado parcialmente e módulos ainda não contabilizados como concluídos
 
-O README descreve financeiro, grade fixa, dashboard e relatórios como escopo fora da linha integrada atual, sujeito a integração/revisão próprias. **Frequência e check-in não são mais escopo futuro:** o Bloco 04 foi integrado à `main` pela PR #31. A PR #1 intitulada “transforma CRUD em dashboard FitControl para portfólio” permanece Draft e sem merge; não deve ser usada como evidência de integração dos módulos.
+**Bloco 05 — Financeiro:** a `main` contém as migrations 010–013 e os componentes de domínio `FinanceService`, `FinancePaymentHistoryQuery`, `FinanceDashboardStatus`, `FinanceMoneyFormatter` e `FinanceReportQuery`. A suíte `tests/database-finance.php` exercita criação de cobrança associada à matrícula, pagamentos parciais, idempotência, concorrência, constraints, imutabilidade append-only, cancelamento de cobrança sem pagamentos, saldos cobráveis/em revisão, relatórios financeiros e auditoria. O job `block-05-finance` executa em MySQL 8.0 e MariaDB 10.11.
 
-Planos e matrículas pertencem ao Bloco 03 desta etapa; o próprio README afirma isso. Não classificar os planos/matrículas como Bloco 05/Financeiro.
+Isso representa uma **fundação de domínio e persistência**, não um módulo financeiro completo: a raiz da `main` não contém uma tela `financeiro.php` nem endpoints HTTP financeiros integrados/testados. Estorno/devolução e integração com gateway/checkout também permanecem fora do escopo entregue. A PR #1 continua Draft, aberta e sem merge; seu conteúdo não é evidência de que essas telas ou módulos estejam integrados.
+
+**Frequência e check-in não são mais escopo futuro:** o Bloco 04 foi integrado à `main` pela PR #31. Grade fixa de aulas e módulos completos de dashboard/relatórios permanecem fora da linha integrada atual, sujeitos a integração/revisão próprias.
+
+Planos e matrículas pertencem ao Bloco 03 desta etapa; não classificar planos/matrículas como Bloco 05/Financeiro.
 
 ## 7. Snapshot histórico da validação automatizada antes do merge da PR #21
 
@@ -335,3 +340,15 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - A evidência desta seção confirma a automação de testes financeiros e a integridade do cleanup no banco descartável do CI; não representa homologação operacional completa do Bloco 05 em banco persistente.
 
 **Estado:** reforço de cleanup financeiro integrado e validado em CI pós-merge. A documentação não atribui nomes ou significados a T1–T4 porque não foi encontrada definição rastreável desses rótulos na matriz atual; eles não devem ser inventados. O aceite operacional do sistema continua condicionado às pendências de ambiente real, backup, inspeção, preflight e smoke tests registradas nesta matriz.
+
+
+## 30. Reconciliação do escopo financeiro integrado — 09/12/2026
+
+- A inspeção da `main` `681dc20dd7192a4018da3f464324764aab95d2da` confirmou as migrations `010_financeiro.sql`, `011_pagamento_idempotencia.sql`, `012_pagamentos_append_only.sql` e `013_financeiro_valores_positivos.sql`.
+- O domínio integrado inclui `FinanceService`, `FinancePaymentHistoryQuery`, `FinanceDashboardStatus`, `FinanceMoneyFormatter` e `FinanceReportQuery`. Os testes `tests/database-finance.php`, `tests/finance-dashboard-status.php`, `tests/finance-money-format.php` e `tests/report-period.php` validam regras e persistência; o job `block-05-finance` prepara schema descartável e roda em MySQL 8.0/MariaDB 10.11.
+- A suíte cobre criação de cobrança na contratação, pagamentos parciais, idempotência, concorrência, datas retroativas/futuras, cancelamento de cobrança sem pagamentos, imutabilidade de pagamentos, relatórios FN-01 a FN-06 e integridade de auditoria.
+- A raiz da `main` não contém tela `financeiro.php` nem endpoints HTTP financeiros integrados. A CI HTTP atual aplica as migrations financeiras para preparar o cenário, mas seus fluxos HTTP positivos são do Bloco 03; não deve ser apresentada como cobertura HTTP do financeiro.
+- Gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo integrado. A PR #1 permanece Draft e não deve ser usada como evidência de integração.
+- Validação pós-merge da PR #36: Foundation #2063 com 14 jobs aprovados, Playwright #109 aprovado nos três engines e SonarCloud aprovado; total de 16 checks concluídos com sucesso. [Foundation #2063](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48221064197) · [Playwright #109](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48221064238).
+
+**Estado:** fundação financeira de domínio/persistência integrada e automatizada; fluxo HTTP, interface e integração de pagamento externo não concluídos. A homologação operacional do módulo em banco persistente continua pendente.
