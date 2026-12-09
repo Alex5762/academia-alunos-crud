@@ -312,6 +312,68 @@ for (const engine of engines) {
       engine.name + ": formulário de pagamento não apareceu para matrícula ativa.");
     ensure(await page.locator(".finance-action").filter({ hasText: "Cancelar cobrança sem pagamentos" }).count() >= 1,
       engine.name + ": ação de cancelamento não apareceu para matrícula cancelada sem pagamentos.");
+
+    // Executar o registro de pagamento pela interface, não apenas conferir o formulário.
+    const paymentAction = page.locator(".finance-charge")
+      .filter({ hasText: editedName })
+      .locator(".finance-action")
+      .filter({ hasText: "Registrar pagamento" })
+      .first();
+    ensure(await paymentAction.count() === 1,
+      engine.name + ": cobrança ativa do aluno E2E não possui ação de pagamento única.");
+    const paymentChargeLabel = await paymentAction.locator("xpath=ancestor::article[contains(@class,'finance-charge')]")
+      .locator(".finance-charge-id").innerText();
+    const paymentChargeMatch = paymentChargeLabel.match(/Cobrança #(\\d+)/);
+    ensure(Boolean(paymentChargeMatch), engine.name + ": identificador da cobrança de pagamento não foi encontrado.");
+    const paymentChargeId = paymentChargeMatch[1];
+    await paymentAction.locator("summary").click();
+    const paymentForm = paymentAction.locator("form.finance-payment-form");
+    await paymentForm.locator('input[name="valor"]').fill("1.00");
+    await paymentForm.locator('select[name="forma_pagamento"]').selectOption("PIX");
+    await paymentForm.locator('input[name="data_pagamento"]').fill(todayStartDate);
+    await paymentForm.locator('input[name="observacao"]').fill("Pagamento E2E do Bloco 05");
+    await paymentForm.getByRole("button", { name: "Confirmar pagamento" }).click();
+    await page.getByRole("status").filter({ hasText: /Pagamento #\\d+ registrado com sucesso/ }).waitFor();
+
+    await page.goto(
+      baseUrl + "/financeiro.php?inicio=" + todayStartDate + "&fim=" + financeEndDate,
+      { waitUntil: "domcontentloaded" },
+    );
+    const paidCharge = page.locator(".finance-charge").filter({ hasText: "Cobrança #" + paymentChargeId });
+    ensure(await paidCharge.count() === 1, engine.name + ": cobrança paga não foi encontrada após o envio pelo navegador.");
+    const paymentHistory = paidCharge.locator(".finance-history");
+    ensure(await paymentHistory.count() === 1, engine.name + ": histórico do pagamento não foi renderizado.");
+    await paymentHistory.locator("summary").click();
+    await paymentHistory.getByText("PIX", { exact: true }).waitFor();
+    await paymentHistory.getByText("Pagamento E2E do Bloco 05", { exact: true }).waitFor();
+
+    // Executar também o cancelamento de uma cobrança elegível sem pagamentos.
+    const cancelAction = page.locator(".finance-charge")
+      .filter({ hasText: editedName })
+      .locator(".finance-action")
+      .filter({ hasText: "Cancelar cobrança sem pagamentos" })
+      .first();
+    ensure(await cancelAction.count() === 1,
+      engine.name + ": cobrança da matrícula cancelada não possui ação de cancelamento única.");
+    const cancelChargeLabel = await cancelAction.locator("xpath=ancestor::article[contains(@class,'finance-charge')]")
+      .locator(".finance-charge-id").innerText();
+    const cancelChargeMatch = cancelChargeLabel.match(/Cobrança #(\\d+)/);
+    ensure(Boolean(cancelChargeMatch), engine.name + ": identificador da cobrança cancelável não foi encontrado.");
+    const cancelChargeId = cancelChargeMatch[1];
+    await cancelAction.locator("summary").click();
+    const cancelForm = cancelAction.locator("form.finance-payment-form");
+    await cancelForm.locator('input[name="motivo"]').fill("Cancelamento E2E do Bloco 05");
+    await cancelForm.getByRole("button", { name: "Cancelar cobrança" }).click();
+    await page.getByRole("status").filter({ hasText: "Cobrança cancelada com sucesso." }).waitFor();
+    await page.goto(
+      baseUrl + "/financeiro.php?inicio=" + todayStartDate + "&fim=" + financeEndDate,
+      { waitUntil: "domcontentloaded" },
+    );
+    const cancelledCharge = page.locator(".finance-charge").filter({ hasText: "Cobrança #" + cancelChargeId });
+    ensure(await cancelledCharge.count() === 1, engine.name + ": cobrança cancelada não foi encontrada após o envio pelo navegador.");
+    ensure(await cancelledCharge.locator(".finance-action").filter({ hasText: "Cancelar cobrança sem pagamentos" }).count() === 0,
+      engine.name + ": ação de cancelar permaneceu disponível após o cancelamento.");
+
     ensure(await page.locator('link[rel="stylesheet"][href="finance.css"]').count() === 1,
       engine.name + ": CSS financeiro não foi carregado.");
     await page.setViewportSize({ width: 390, height: 844 });
