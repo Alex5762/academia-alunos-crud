@@ -2,15 +2,15 @@
 
 **Data de referência:** 2026-12-09  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `3b5c269556655be93586c0867c5c1c201f82b4aa`  
-**Commit funcional integrado de referência:** `3b5c269556655be93586c0867c5c1c201f82b4aa`  
-**Commit integrado mais recente (PR #44):** `3b5c269556655be93586c0867c5c1c201f82b4aa`
+**Base integrada atual (`main`):** `c84fada6873b37c4922499fe0a8ea4c7e98044e3`  
+**Último commit funcional de referência (PR #44):** `3b5c269556655be93586c0867c5c1c201f82b4aa`  
+**Commit integrado mais recente (PR #45, documental):** `c84fada6873b37c4922499fe0a8ea4c7e98044e3`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #44 (2026-12-09):** a primeira camada utilizável do Bloco 05 foi integrada pela PR #42. A PR #44 acrescentou execução real dos formulários de pagamento e cancelamento no Playwright, com conferência do histórico e do estado posterior da cobrança em Chromium, Firefox e WebKit. No commit atual `3b5c269556655be93586c0867c5c1c201f82b4aa`, a CI Foundation pós-merge #2089 concluiu com 14/14 jobs aprovados e o Playwright E2E #135 foi aprovado. Esta evolução amplia a evidência automatizada, mas não conclui o módulo financeiro: gateway/checkout, recorrência, parcelamento automático e estorno/devolução permanecem fora do escopo, e a homologação operacional em banco persistente continua pendente.
+**Atualização pós-merge da PR #45 (2026-12-09):** a PR #45 integrou somente a reconciliação documental do estado financeiro e o checklist de encerramento operacional, sem alterar código funcional, migrations ou banco. A `main` está no commit `c84fada6873b37c4922499fe0a8ea4c7e98044e3`; a CI Foundation pós-merge [#48248632950](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632950) concluiu com 14/14 jobs aprovados e o Playwright E2E [#48248632986](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632986) foi aprovado em Chromium, Firefox e WebKit. A evidência funcional financeira mais recente permanece a PR #44 (commit `3b5c269556655be93586c0867c5c1c201f82b4aa`), com o Bloco 05 ainda parcial. Gateway/checkout, recorrência, parcelamento automático e estorno/devolução permanecem fora do escopo, e a homologação operacional em banco persistente continua pendente.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -445,3 +445,14 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 - [ ] **Aceite e release:** após corrigir bloqueios e revisar limitações conhecidas, registrar aceite explícito do responsável e só então preparar uma release estável.
 
 **Critério de encerramento:** a versão atual pode ser considerada operacionalmente aceita somente após os itens aplicáveis serem executados no ambiente-alvo, os bloqueios serem resolvidos ou formalmente aceitos e as evidências serem registradas. A aprovação de CI/Playwright comprova os cenários automatizados nos ambientes descartáveis, não substitui backup, inspeção do banco real, configuração de infraestrutura ou aceite operacional.
+
+## 38. Pós-merge da PR #45 — reconciliação documental e CI — 09/12/2026
+
+- PR [#45](https://github.com/Alex5762/academia-alunos-crud/pull/45) integrada por squash no commit `c84fada6873b37c4922499fe0a8ea4c7e98044e3`.
+- Escopo restrito a `README.md` e a esta matriz de rastreabilidade: atualização do estado da PR #44, correção da descrição histórica da cobertura Playwright e checklist de encerramento operacional.
+- Nenhum arquivo de aplicação, migration, regra de domínio ou banco foi alterado pela PR #45.
+- Validação pós-merge: CI Foundation [#48248632950](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632950) concluída com **14/14 jobs aprovados**; Playwright E2E [#48248632986](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632986) concluído com sucesso em Chromium, Firefox e WebKit.
+- SonarCloud da PR #45 aprovou o Quality Gate antes do merge. Não houve nova alteração de código que justificasse tratar essa análise como homologação operacional.
+- A PR #45 não executou homologação na VM Muse nem em banco persistente. O checklist da seção 37 permanece pendente de execução no ambiente-alvo.
+
+**Estado:** PR #45 integrada e validada na CI pós-merge. A homologação operacional permanece pendente; o Bloco 05 continua parcial e os gateways/checkout permanecem no escopo futuro acordado.
