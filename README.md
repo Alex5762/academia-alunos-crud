@@ -18,7 +18,7 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
 - Revisão de vínculos legados com evidência, histórico append-only e retificação auditada de vigência.
 - Frequência e check-in manual, com validação de elegibilidade, histórico, filtros e indicadores; não inclui biometria, QR code ou controle de acesso físico.
-- Fundação financeira parcial: cobranças vinculadas a matrículas, pagamentos parciais, idempotência, imutabilidade e relatórios de domínio. A interface/fluxo HTTP financeiro e gateways de pagamento ainda não estão integrados.
+- Financeiro parcial: cobranças vinculadas a matrículas, pagamentos parciais, idempotência, imutabilidade e relatórios; primeira camada de interface e HTTP integrada pela PR #42, com registro de pagamento e cancelamento elegível. Gateway/checkout e fluxos financeiros avançados permanecem fora do escopo.
 
 ## Tecnologias
 
@@ -105,9 +105,9 @@ A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migr
 
 ## Escopo futuro e módulos parciais
 
-Frequência e check-in foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). O Bloco 05 possui fundação financeira de domínio e persistência integrada: migrations 010–013, criação transacional de cobranças, pagamentos parciais, idempotência, imutabilidade, cancelamento de cobranças sem pagamentos e consultas/relatórios financeiros. A CI `block-05-finance` valida essa camada em MySQL 8.0 e MariaDB 10.11.
+Frequência e check-in foram integrados à `main` pela PR #31. O Bloco 05 possui fundação financeira de domínio e persistência e, após a PR #42, primeira camada de interface/HTTP integrada: tela financeira, registro idempotente de pagamentos e cancelamento de cobranças sem pagamentos, com autenticação, RBAC, CSRF e testes HTTP/E2E. A CI pós-merge #48239647056 aprovou 14/14 jobs, incluindo financeiro em MySQL 8.0 e MariaDB 10.11.
 
-O módulo financeiro ainda não está completo na aplicação: não há tela `financeiro.php` nem fluxo HTTP financeiro integrado/testado na `main`; gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo. A PR #1 está em Draft e não deve ser tratada como código integrado. Grade fixa de aulas e módulos completos de dashboard/relatórios também permanecem fora da linha integrada e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03.
+O módulo financeiro ainda não está completo: gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo; homologação operacional em banco persistente também está pendente. A PR #1 continua em Draft e não é evidência de código integrado. Grade fixa de aulas e módulos completos de dashboard/relatórios também permanecem fora da linha integrada e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03.
 
 
 ### Rate limit e auditoria de autenticação
