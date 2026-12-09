@@ -2,15 +2,15 @@
 
 **Data de referência:** 2026-12-09  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
-**Commit funcional integrado de referência:** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
-**Commit integrado mais recente (PR #40):** `c2d2caae604e48f206f41fb3645006c7e1e8cb95`
+**Base funcional integrada (`main`):** `ecd332f5db543ba0f6a3a4bcf2ceaa0e00061a04`  
+**Commit funcional integrado de referência:** `ecd332f5db543ba0f6a3a4bcf2ceaa0e00061a04`  
+**Commit integrado mais recente (PR #42):** `ecd332f5db543ba0f6a3a4bcf2ceaa0e00061a04`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #40 (2026-12-09):** a PR #40 atualizou esta matriz após a integração da PR #39 e foi integrada no commit `c2d2caae604e48f206f41fb3645006c7e1e8cb95`. A validação pós-merge concluiu com 14/14 jobs da CI Foundation, Playwright aprovado em Chromium, Firefox e WebKit e SonarCloud aprovado (16/16 checks). A alteração foi exclusivamente documental. O Bloco 05 continua sendo uma fundação de domínio e persistência: ainda não possui fluxo HTTP/tela financeira integrada na `main`; isso não equivale à entrega completa do módulo financeiro.
+**Atualização pós-merge da PR #42 (2026-12-09):** a PR #42 integrou a primeira camada utilizável do Bloco 05 no commit `ecd332f5db543ba0f6a3a4bcf2ceaa0e00061a04`: tela `financeiro.php`, endpoints HTTP de registro de pagamento e cancelamento de cobrança sem pagamentos, controles de autenticação/RBAC/CSRF, CSS responsivo e testes HTTP/E2E. A validação pós-merge da CI Foundation concluiu com 14/14 jobs aprovados, incluindo financeiro em MySQL 8.0 e MariaDB 10.11 e integração HTTP financeira. Esta entrega não conclui o módulo financeiro: gateway/checkout, recorrência, parcelamento automático e estorno/devolução continuam fora do escopo, e a homologação operacional em banco persistente permanece pendente.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -18,7 +18,7 @@
 | **02 — Gestão de alunos** | CRUD protegido, busca/filtros, situação ativo/inativo, detalhes e histórico, e-mail único | Migrations em MySQL/MariaDB, HTTP e Playwright em Chromium/Firefox/WebKit | Conferência visual/manual em ambiente local e dispositivo real |
 | **03 — Planos, matrículas e revisão de vínculos legados** | Catálogo, ativação, contratação, snapshots, cancelamento, fila de revisão e retificação de legado | Migrations, domínio, persistência, concorrência, HTTP positivo e Playwright em Chromium/Firefox/WebKit | Inspeção visual/manual e smoke test local/VM ainda pendentes |
 | **04 — Frequência e check-in** | Check-in manual, elegibilidade de aluno/matrícula, histórico, filtros e indicadores | Migration 009, domínio, persistência, concorrência, HTTP e Playwright em Chromium/Firefox/WebKit; PR #31 integrada; CI pós-merge #2046 e Playwright #92 aprovados | Smoke test integrado no ambiente de destino e revisão operacional do banco antes de aplicar migration em banco persistente |
-| **05 — Financeiro (fundação parcial)** | Migrations 010–013, criação transacional de cobrança, registro de pagamentos parciais, idempotência, imutabilidade, cancelamento de cobrança sem pagamentos e consultas/relatórios financeiros de domínio | `block-05-finance` em MySQL 8.0 e MariaDB 10.11; testes de domínio, persistência, concorrência, relatórios, auditoria e cleanup; Foundation pós-merge #2063 e Playwright #109 aprovados | Fluxo HTTP/RBAC e interface financeira não integrados à `main`; estorno/devolução e gateway/checkout não implementados; homologação operacional em banco persistente pendente |
+| **05 — Financeiro (primeira camada integrada; parcial)** | Migrations 010–013, domínio/persistência, tela `financeiro.php`, registro de pagamentos, cancelamento de cobrança sem pagamentos, histórico e resumo financeiro | `block-05-finance` em MySQL 8.0 e MariaDB 10.11; teste HTTP financeiro, Playwright da interface e CI Foundation pós-merge #48239647056 (14/14 jobs) | Gateway/checkout, recorrência, parcelamento automático e estorno/devolução não implementados; homologação operacional em banco persistente pendente |
 
 **Leitura correta do estado:** os cinco blocos têm evidência automatizada relevante na `main`, mas o Bloco 05 permanece parcial. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
@@ -398,3 +398,17 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - As pendências funcionais e operacionais descritas nesta matriz permanecem: o Bloco 05 continua parcial, e o aceite operacional depende das verificações de ambiente real, backup, inspeção, preflight e smoke tests aplicáveis.
 
 **Estado:** PR #40 integrada e validada em CI pós-merge com 16/16 checks aprovados; não houve alteração de código nem homologação operacional nova.
+
+
+## 35. Pós-merge da PR #42 — primeira camada HTTP e interface financeira — 09/12/2026
+
+- PR [#42](https://github.com/Alex5762/academia-alunos-crud/pull/42) integrada por squash no commit `ecd332f5db543ba0f6a3a4bcf2ceaa0e00061a04`.
+- Escopo: `financeiro.php`, `registrar-pagamento.php`, `cancelar-cobranca.php`, `finance.css`, navegação do painel, teste HTTP `tests/finance-http.sh` e cobertura E2E da estrutura/responsividade da tela.
+- A tela apresenta resumo de recebimentos, saldos cobráveis/em revisão, filtro por período, cobranças e histórico de pagamentos. O endpoint de pagamento reaproveita `FinanceService::registerPayment()` e idempotência transacional; o cancelamento reaproveita `cancelUnpaidCharge()` e só permite cobrança sem pagamentos, após cancelamento da matrícula.
+- Os fluxos aplicam autenticação, RBAC e CSRF. Pagamentos continuam append-only. Não foram adicionadas migrations nem alterações em banco persistente.
+- CI pré-merge: Foundation #48238124313 com 14 jobs aprovados, Playwright #48238124271 aprovado em Chromium/Firefox/WebKit e SonarCloud Quality Gate aprovado (16 checks).
+- Validação pós-merge: CI Foundation [#48239647056](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48239647056) concluída com **14/14 jobs aprovados**, incluindo `Block 05 finance` em MySQL 8.0/MariaDB 10.11 e integração HTTP financeira.
+- A cobertura Playwright verifica estrutura da tela financeira, formulários e responsividade; a submissão dos endpoints é coberta pelo teste HTTP, não pelo Playwright.
+- Limites: checkout Stripe/Mercado Pago, recorrência, parcelamento automático, estorno/devolução e homologação operacional em banco persistente continuam pendentes/fora do escopo desta entrega. O Bloco 05 permanece parcial.
+
+**Estado:** primeira camada utilizável do Bloco 05 integrada e validada na CI pós-merge. Não representa aceite operacional completo nem conclusão do módulo financeiro.
