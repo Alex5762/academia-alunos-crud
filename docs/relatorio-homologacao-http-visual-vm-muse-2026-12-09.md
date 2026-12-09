@@ -42,7 +42,7 @@ A sequência executada foi:
 
 1. Criação do schema descartável e importação de `banco.sql`.
 2. Aplicação das migrations `001` a `008` e `015`.
-3. Aplicação da migration `009).
+3. Aplicação da migration `009`.
 4. Aplicação individual das migrations `010` a `013`.
 
 Cada comando SQL terminou com código de saída zero, conforme o relatório da sessão. A migration `016_student_email_unique.sql` **não foi aplicada** e permaneceu fora do escopo.
