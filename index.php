@@ -70,6 +70,9 @@ unset($_SESSION['mensagem']);
         <?php if (usuarioTemPermissao($usuario, 'attendance.view')) { ?>
             <a href="checkins.php">Frequência</a>
         <?php } ?>
+        <?php if (usuarioTemPermissao($usuario, 'finance.view')) { ?>
+            <a href="financeiro.php">Financeiro</a>
+        <?php } ?>
         <form action="logout.php" method="post" class="logout-form">
             <input type="hidden" name="token" value="<?= escapar($_SESSION['token']) ?>">
             <button type="submit">Sair</button>

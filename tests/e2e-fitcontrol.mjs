@@ -291,6 +291,36 @@ for (const engine of engines) {
     await assertNoGlobalOverflow(page, engine.name, "frequência mobile estreito 320px");
     console.log(engine.name + ": OK — Bloco 04: matrícula vigente, registro de check-in, histórico, indicadores e layout desktop/mobile.");
 
+    // Bloco 05 — validar a interface financeira, os formulários disponíveis e o layout responsivo.
+    const financeEndDate = new Date(Date.UTC(
+      Number(todayStartDate.slice(0, 4)),
+      Number(todayStartDate.slice(5, 7)) - 1,
+      Number(todayStartDate.slice(8, 10)) + 300,
+    )).toISOString().slice(0, 10);
+    const financeResponse = await page.goto(
+      baseUrl + "/financeiro.php?inicio=" + todayStartDate + "&fim=" + financeEndDate,
+      { waitUntil: "domcontentloaded" },
+    );
+    ensure(financeResponse?.ok(), engine.name + ": tela financeira não abriu.");
+    await page.getByRole("heading", { name: "Financeiro", exact: true }).waitFor();
+    await page.getByText("Recebido no período", { exact: true }).waitFor();
+    await page.getByText("Saldo cobrável total", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Cobranças", exact: true }).waitFor();
+    ensure(await page.locator(".finance-charge").count() >= 1,
+      engine.name + ": cobranças das matrículas E2E não apareceram.");
+    ensure(await page.locator(".finance-action").filter({ hasText: "Registrar pagamento" }).count() >= 1,
+      engine.name + ": formulário de pagamento não apareceu para matrícula ativa.");
+    ensure(await page.locator(".finance-action").filter({ hasText: "Cancelar cobrança sem pagamentos" }).count() >= 1,
+      engine.name + ": ação de cancelamento não apareceu para matrícula cancelada sem pagamentos.");
+    ensure(await page.locator('link[rel="stylesheet"][href="finance.css"]').count() === 1,
+      engine.name + ": CSS financeiro não foi carregado.");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertNoGlobalOverflow(page, engine.name, "financeiro mobile 390px");
+    await page.setViewportSize({ width: 320, height: 780 });
+    await assertNoGlobalOverflow(page, engine.name, "financeiro mobile estreito 320px");
+    ensure(pageErrors.length === 0, engine.name + ": erros JavaScript na tela financeira: " + pageErrors.join(" | "));
+    console.log(engine.name + ": OK — Bloco 05: resumo, cobranças, formulários de pagamento/cancelamento e responsividade.");
+
     // Retornar à listagem antes dos cenários de responsividade da tabela de alunos.
     await page.goto(baseUrl + "/index.php", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Cadastro de alunos" }).waitFor({ timeout: 15000 });
