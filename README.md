@@ -101,9 +101,11 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 
 A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migrations e integridade transacional em MySQL 8.0 e MariaDB 10.11. Os testes do Bloco 03 cobrem migrations 005/006, compatibilidade InnoDB, preservação/reexecução da carga legada, cálculo temporal, catálogo, criação/cancelamento de matrículas, revisão, retificação, rollback e concorrência. A migration 016 (`database/migrations/016_student_email_unique.sql`) também é exercitada em banco descartável: o fluxo valida colisões existentes antes de criar o índice UNIQUE `uq_alunos_email`, sem apagar ou mesclar registros. O teste `tests/migration-block-03.sh` aplica a migration 016 antes das fixtures legadas de 005/006; `tests/prepare-block-03-test-database.sh` prepara o banco descartável dos testes de domínio com as migrations 015 e 016. A integração HTTP cobre autenticação, CSRF, RBAC, CRUD protegido, unicidade do e-mail no cadastro/edição, catálogo, snapshots, cancelamento, revisão legada e revogação de sessões paralelas.
 
-## Escopo futuro
+## Escopo futuro e módulos parciais
 
-Frequência e check-in foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). Financeiro, grade fixa, dashboard e relatórios permanecem fora da linha integrada descrita nesta etapa e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03. A migration 010 permanece fora da linha integrada atual.
+Frequência e check-in foram integrados à `main` pela PR #31 (commit `811fae052bd7b5685db43ecc659f5d2e051ea9fa`). O Bloco 05 possui fundação financeira de domínio e persistência integrada: migrations 010–013, criação transacional de cobranças, pagamentos parciais, idempotência, imutabilidade, cancelamento de cobranças sem pagamentos e consultas/relatórios financeiros. A CI `block-05-finance` valida essa camada em MySQL 8.0 e MariaDB 10.11.
+
+O módulo financeiro ainda não está completo na aplicação: não há tela `financeiro.php` nem fluxo HTTP financeiro integrado/testado na `main`; gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo. A PR #1 está em Draft e não deve ser tratada como código integrado. Grade fixa de aulas e módulos completos de dashboard/relatórios também permanecem fora da linha integrada e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03.
 
 
 ### Rate limit e auditoria de autenticação
