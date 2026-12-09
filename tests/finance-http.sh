@@ -141,7 +141,7 @@ CANCEL_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao='cobranca_ca
 php -r '
 require "src/Security/AuditIntegrityChain.php";
 $pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-$result=\FitControl\\Security\\AuditIntegrityChain::verify($pdo);
+$result=\FitControl\Security\AuditIntegrityChain::verify($pdo);
 if (!$result["ok"]) { fwrite(STDERR,$result["message"]."\\n"); exit(1); }
 echo "Cadeia SHA-256: ".$result["chained_count"]." evento(s) verificado(s).\\n";
 ' || fail "A cadeia SHA-256 de auditoria ficou inconsistente."
