@@ -1315,4 +1315,50 @@ try {
         $deletePlans = $pdo->prepare("DELETE FROM planos WHERE id IN ({$placeholders})");
         $deletePlans->execute($planIds);
     }
+
+    // T5: confirmar a limpeza das fixtures sem apagar o ator nem o histórico append-only.
+    if ($chargeIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($chargeIds), '?'));
+        $remainingPayments = $pdo->prepare("SELECT COUNT(*) FROM pagamentos WHERE cobranca_id IN ({$placeholders})");
+        $remainingPayments->execute($chargeIds);
+        assertFinance((int) $remainingPayments->fetchColumn() === 0, 'T5: pagamentos de teste devem ser removidos.');
+
+        $remainingCharges = $pdo->prepare("SELECT COUNT(*) FROM cobrancas WHERE id IN ({$placeholders})");
+        $remainingCharges->execute($chargeIds);
+        assertFinance((int) $remainingCharges->fetchColumn() === 0, 'T5: cobranças de teste devem ser removidas.');
+    }
+    if ($enrollmentIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($enrollmentIds), '?'));
+        $remainingEnrollments = $pdo->prepare("SELECT COUNT(*) FROM matriculas WHERE id IN ({$placeholders})");
+        $remainingEnrollments->execute($enrollmentIds);
+        assertFinance((int) $remainingEnrollments->fetchColumn() === 0, 'T5: matrículas de teste devem ser removidas.');
+    }
+    if ($studentIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $remainingStudents = $pdo->prepare("SELECT COUNT(*) FROM alunos WHERE id IN ({$placeholders})");
+        $remainingStudents->execute($studentIds);
+        assertFinance((int) $remainingStudents->fetchColumn() === 0, 'T5: alunos de teste devem ser removidos.');
+    }
+    if ($planIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($planIds), '?'));
+        $remainingPlans = $pdo->prepare("SELECT COUNT(*) FROM planos WHERE id IN ({$placeholders})");
+        $remainingPlans->execute($planIds);
+        assertFinance((int) $remainingPlans->fetchColumn() === 0, 'T5: planos de teste devem ser removidos.');
+    }
+
+    if ($actorId !== null) {
+        $actorExists = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE id = :actor_id');
+        $actorExists->execute(['actor_id' => $actorId]);
+        assertFinance((int) $actorExists->fetchColumn() === 1, 'T5: o usuário ator deve ser preservado por causa das referências de auditoria.');
+
+        $actorAuditCount = $pdo->prepare('SELECT COUNT(*) FROM auditoria WHERE usuario_id = :actor_id');
+        $actorAuditCount->execute(['actor_id' => $actorId]);
+        assertFinance((int) $actorAuditCount->fetchColumn() > 0, 'T5: os eventos de auditoria do ator devem permanecer preservados.');
+    }
+
+    $finalAuditIntegrity = AuditIntegrityChain::verify($pdo);
+    assertFinance(
+        $finalAuditIntegrity['ok'],
+        'T5: a cadeia SHA-256 deve permanecer íntegra após a limpeza: ' . $finalAuditIntegrity['message']
+    );
 }
