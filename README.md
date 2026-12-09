@@ -18,7 +18,7 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 - Matrículas com cálculo temporal, detecção de sobreposição, cancelamento transacional e auditoria.
 - Revisão de vínculos legados com evidência, histórico append-only e retificação auditada de vigência.
 - Frequência e check-in manual, com validação de elegibilidade, histórico, filtros e indicadores; não inclui biometria, QR code ou controle de acesso físico.
-- Financeiro parcial: cobranças vinculadas a matrículas, pagamentos parciais, idempotência, imutabilidade e relatórios; primeira camada de interface e HTTP integrada pela PR #42, com registro de pagamento e cancelamento elegível. Gateway/checkout e fluxos financeiros avançados permanecem fora do escopo.
+- Financeiro parcial: cobranças vinculadas a matrículas, pagamentos parciais, idempotência, imutabilidade e relatórios; interface e endpoints HTTP integrados pela PR #42, com registro de pagamento e cancelamento elegível. A PR #44 ampliou o Playwright para executar esses dois fluxos pela interface em Chromium, Firefox e WebKit. Gateway/checkout e fluxos financeiros avançados permanecem fora do escopo.
 
 ## Tecnologias
 
@@ -105,7 +105,7 @@ A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migr
 
 ## Escopo futuro e módulos parciais
 
-Frequência e check-in foram integrados à `main` pela PR #31. O Bloco 05 possui fundação financeira de domínio e persistência e, após a PR #42, primeira camada de interface/HTTP integrada: tela financeira, registro idempotente de pagamentos e cancelamento de cobranças sem pagamentos, com autenticação, RBAC, CSRF e testes HTTP/E2E. A CI pós-merge #48239647056 aprovou 14/14 jobs, incluindo financeiro em MySQL 8.0 e MariaDB 10.11.
+Frequência e check-in foram integrados à `main` pela PR #31. O Bloco 05 possui fundação financeira de domínio e persistência e primeira camada de interface/HTTP integrada pela PR #42: tela financeira, registro idempotente de pagamentos e cancelamento de cobranças sem pagamentos, com autenticação, RBAC e CSRF. A PR #44 acrescentou testes Playwright que submetem os formulários de pagamento e cancelamento e conferem o resultado na tela, em Chromium, Firefox e WebKit. No commit atual `3b5c269556655be93586c0867c5c1c201f82b4aa`, a CI Foundation pós-merge #2089 aprovou 14/14 jobs e o Playwright E2E #135 foi aprovado.
 
 O módulo financeiro ainda não está completo: gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo; homologação operacional em banco persistente também está pendente. A PR #1 continua em Draft e não é evidência de código integrado. Grade fixa de aulas e módulos completos de dashboard/relatórios também permanecem fora da linha integrada e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03.
 
