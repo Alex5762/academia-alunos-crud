@@ -470,7 +470,7 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: |
-          PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8080 -t . >/tmp/fitcontrol-finance-http.log 2>&1 &
+          php -S 127.0.0.1:8080 -t . >/tmp/fitcontrol-finance-http.log 2>&1 &
           echo $! >/tmp/fitcontrol-finance-http.pid
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/login.php >/dev/null; then exit 0; fi
