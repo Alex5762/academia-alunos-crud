@@ -4,13 +4,13 @@
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
 **Base funcional integrada (`main`):** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
 **Commit funcional integrado de referência:** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
-**Commit integrado mais recente (PR #38):** `cbf9e6f3064e1edd3150d6f0ec472ce633baceb8`
+**Commit integrado mais recente (PR #39):** `8ecda294c33ee6c00ef52fcc039cb5594103c76e`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #37 (2026-12-09):** a documentação foi reconciliada com o escopo financeiro parcial e integrada no commit `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`. Na PR #37, a CI Foundation concluiu com 14 jobs aprovados, o Playwright passou em Chromium/Firefox/WebKit e o SonarCloud aprovou o Quality Gate. O Bloco 05 possui componentes de domínio e persistência financeira integrados e testados em CI, mas ainda não possui fluxo HTTP/tela financeira integrada na `main`; isso não equivale à entrega completa do módulo financeiro.
+**Atualização pós-merge da PR #39 (2026-12-09):** a matriz foi corrigida após a PR #38 e integrada no commit `8ecda294c33ee6c00ef52fcc039cb5594103c76e`. A alteração foi exclusivamente documental. A validação pós-merge concluiu com 14/14 jobs da CI Foundation, Playwright aprovado em Chromium/Firefox/WebKit e SonarCloud aprovado (16/16 checks). O Bloco 05 continua sendo uma fundação de domínio e persistência: ainda não possui fluxo HTTP/tela financeira integrada na `main`; isso não equivale à entrega completa do módulo financeiro.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -374,3 +374,15 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - A validação confirma a integridade automatizada da linha integrada; não representa homologação manual/local nem aceite operacional dos blocos.
 
 **Estado:** PR #38 integrada e validada em CI pós-merge; pendências operacionais e funcionais dos Blocos 01–05 permanecem conforme esta matriz.
+
+
+## 33. Pós-merge da PR #39 — atualização documental e CI — 09/12/2026
+
+- PR [#39](https://github.com/Alex5762/academia-alunos-crud/pull/39) integrada por squash no commit `8ecda294c33ee6c00ef52fcc039cb5594103c76e`.
+- Escopo restrito a esta matriz de rastreabilidade; nenhuma alteração em código de aplicação, migrations, workflows ou banco.
+- A PR corrigiu a referência do commit integrado após a PR #38, removeu duplicação textual no resumo executivo e registrou a validação pós-merge da PR #38.
+- Validação pós-merge da PR #39: CI Foundation com **14/14 jobs aprovados**, Playwright E2E aprovado em Chromium, Firefox e WebKit e SonarCloud Code Analysis aprovado; **16/16 checks concluídos com sucesso**.
+- Evidências: [CI Foundation #48225384893](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48225384893) · [Playwright #48225384862](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48225384862) · [checks do commit](https://github.com/Alex5762/academia-alunos-crud/commit/8ecda294c33ee6c00ef52fcc039cb5594103c76e/checks).
+- A execução confirma a integridade automatizada da linha integrada. Não representa nova homologação manual/local, inspeção visual ou aceite operacional dos blocos.
+
+**Estado:** PR #39 integrada e validada em CI pós-merge; pendências operacionais e funcionais dos Blocos 01–05 permanecem conforme esta matriz.
