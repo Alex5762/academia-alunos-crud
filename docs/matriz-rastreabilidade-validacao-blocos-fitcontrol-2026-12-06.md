@@ -2,14 +2,14 @@
 
 **Data de referência:** 2026-12-09  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `681dc20dd7192a4018da3f464324764aab95d2da`  
-**Commit integrado mais recente:** `681dc20dd7192a4018da3f464324764aab95d2da`
+**Base funcional integrada (`main`):** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
+**Commit integrado mais recente:** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #36 (2026-12-09):** a matriz foi atualizada após a integração da PR #35. A validação pós-merge do commit `681dc20` concluiu com 16/16 checks aprovados: CI Foundation com 14 jobs, Playwright #109 em Chromium/Firefox/WebKit e SonarCloud. O Bloco 05 possui componentes de domínio e persistência financeira integrados e testados em CI, mas ainda não possui fluxo HTTP/tela financeira integrado na `main`; isso não equivale à entrega completa do módulo financeiro.
+**Atualização pós-merge da PR #37 (2026-12-09):** a documentação foi reconciliada com o escopo financeiro parcial e integrada no commit `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`. Na PR #37, a CI Foundation concluiu com 14 jobs aprovados, o Playwright passou em Chromium/Firefox/WebKit e o SonarCloud aprovou o Quality Gate. O Bloco 05 possui componentes de domínio e persistência financeira integrados e testados em CI, mas ainda não possui fluxo HTTP/tela financeira integrada na `main`; isso não equivale à entrega completa do módulo financeiro.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 | **04 — Frequência e check-in** | Check-in manual, elegibilidade de aluno/matrícula, histórico, filtros e indicadores | Migration 009, domínio, persistência, concorrência, HTTP e Playwright em Chromium/Firefox/WebKit; PR #31 integrada; CI pós-merge #2046 e Playwright #92 aprovados | Smoke test integrado no ambiente de destino e revisão operacional do banco antes de aplicar migration em banco persistente |
 | **05 — Financeiro (fundação parcial)** | Migrations 010–013, criação transacional de cobrança, registro de pagamentos parciais, idempotência, imutabilidade, cancelamento de cobrança sem pagamentos e consultas/relatórios financeiros de domínio | `block-05-finance` em MySQL 8.0 e MariaDB 10.11; testes de domínio, persistência, concorrência, relatórios, auditoria e cleanup; Foundation pós-merge #2063 e Playwright #109 aprovados | Fluxo HTTP/RBAC e interface financeira não integrados à `main`; estorno/devolução e gateway/checkout não implementados; homologação operacional em banco persistente pendente |
 
-**Leitura correta do estado:** os três blocos têm evidência automatizada relevante na `main`. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
+**Leitura correta do estado:** os cinco blocos têm evidência automatizada relevante na `main`, mas o Bloco 05 permanece parcial. Isso não equivale a aceite funcional/operacional completo: Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
 ## 2. Bloco 01 — Fundação, autenticação e segurança
 
@@ -352,3 +352,14 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Validação pós-merge da PR #36: Foundation #2063 com 14 jobs aprovados, Playwright #109 aprovado nos três engines e SonarCloud aprovado; total de 16 checks concluídos com sucesso. [Foundation #2063](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48221064197) · [Playwright #109](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48221064238).
 
 **Estado:** fundação financeira de domínio/persistência integrada e automatizada; fluxo HTTP, interface e integração de pagamento externo não concluídos. A homologação operacional do módulo em banco persistente continua pendente.
+
+
+## 31. Pós-merge da PR #37 — reconciliação documental — 09/12/2026
+
+- PR [#37](https://github.com/Alex5762/academia-alunos-crud/pull/37) integrada por squash no commit `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`.
+- Escopo restrito a `README.md` e a esta matriz de rastreabilidade; nenhuma migration, serviço, endpoint, tela, workflow ou banco foi alterado.
+- Antes do merge, a CI Foundation #2064 concluiu com 14/14 jobs aprovados, Playwright #110 passou em Chromium, Firefox e WebKit e o SonarCloud aprovou o Quality Gate.
+- A PR #37 esclarece que o Bloco 05 tem fundação de domínio/persistência integrada, mas não possui fluxo HTTP/tela financeira integrado; gateway/checkout, recorrência, parcelamento automático e estorno/devolução permanecem fora do escopo entregue.
+- Esta integração foi documental. Não houve homologação operacional nova nem alteração de banco persistente; as pendências dos Blocos 01–05 continuam conforme esta matriz.
+
+**Estado:** reconciliação documental integrada. Os checks citados são validações da PR antes do merge; não são apresentados como uma nova execução pós-merge.
