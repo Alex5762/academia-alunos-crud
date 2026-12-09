@@ -1,9 +1,9 @@
 # Matriz de rastreabilidade e validação dos blocos — FitControl
 
-**Data de referência:** 2026-12-07  
+**Data de referência:** 2026-12-08  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base funcional integrada (`main`):** `3438d21f4aeb628b70a79bb411ae1aa50c110e28`  
-**Commit integrado mais recente:** `3438d21f4aeb628b70a79bb411ae1aa50c110e28`
+**Base funcional integrada (`main`):** `c3c4896017424ff9216f90755271dedf70e9806f`  
+**Commit integrado mais recente:** `c3c4896017424ff9216f90755271dedf70e9806f`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
@@ -322,3 +322,16 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Homologação manual na VM Muse em banco descartável: 20 itens aprovados, 0 reprovados e 6 pendentes na rodada HTTP inicial; 80 requisições, 0 respostas 500, 7/7 links internos HTTP 200 e cadeia de auditoria íntegra. O teste HTTP de GESTOR foi posteriormente aprovado no CI.
 - Limites: os testes negativos de `attendance.view`/`attendance.register` não são alcançáveis com a matriz RBAC atual, pois os três perfis têm ambas permissões; isso não foi alterado. A homologação da VM não comprova o estado do banco pessoal nem a compatibilidade com MariaDB 10.4.32.
 - O aceite automatizado do Bloco 04 está concluído; não equivale à homologação operacional do sistema inteiro.
+
+
+## 29. Bloco 05 — reforço do cleanup financeiro e validação pós-merge — 08/12/2026
+
+- PR [#35](https://github.com/Alex5762/academia-alunos-crud/pull/35) integrada por squash; commit: `c3c4896017424ff9216f90755271dedf70e9806f`.
+- Escopo restrito a `tests/database-finance.php`: o cleanup confirma a remoção das fixtures de pagamentos, cobranças, matrículas, alunos e planos, preserva o usuário ator referenciado pela auditoria, preserva os eventos append-only e revalida a cadeia SHA-256.
+- CI pré-merge: Foundation #2060 com 14/14 jobs aprovados; Playwright #106 aprovado; SonarCloud Quality Gate aprovado, sem novos problemas ou riscos reportados.
+- Validação pós-merge: Foundation #2061 com 14/14 jobs aprovados; Playwright #107 aprovado em Chromium, Firefox e WebKit.
+- Evidências pós-merge: [Foundation #2061](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48213032612) · [Playwright #107](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48213032673).
+- A branch `main` permanece protegida, com os cinco checks obrigatórios configurados. Nenhuma migration ou banco persistente foi alterado pela PR #35.
+- A evidência desta seção confirma a automação de testes financeiros e a integridade do cleanup no banco descartável do CI; não representa homologação operacional completa do Bloco 05 em banco persistente.
+
+**Estado:** reforço de cleanup financeiro integrado e validado em CI pós-merge. A documentação não atribui nomes ou significados a T1–T4 porque não foi encontrada definição rastreável desses rótulos na matriz atual; eles não devem ser inventados. O aceite operacional do sistema continua condicionado às pendências de ambiente real, backup, inspeção, preflight e smoke tests registradas nesta matriz.
