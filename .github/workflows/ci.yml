@@ -461,6 +461,16 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/foundation-http.sh
+      - name: Start PHP server for Block 05 HTTP tests
+        run: |
+          PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8080 -t . >/tmp/fitcontrol-finance-http.log 2>&1 &
+          echo $! >/tmp/fitcontrol-finance-http.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/login.php >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/fitcontrol-finance-http.log
+          exit 1
       - name: Verify Block 05 authenticated financial HTTP flows
         env:
           APP_ENV: production
@@ -471,6 +481,10 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/finance-http.sh
+      - name: Stop PHP server after Block 05 HTTP tests
+        if: always()
+        run: |
+          if [ -f /tmp/fitcontrol-finance-http.pid ]; then kill "$(cat /tmp/fitcontrol-finance-http.pid)" || true; fi
 
   block-05-finance:
     name: Block 05 finance (${{ matrix.database-name }})
