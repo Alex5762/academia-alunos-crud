@@ -48,7 +48,6 @@ CHARGE_ID="$(php -r '
 require "src/Domain/Enrollment/EnrollmentPeriodCalculator.php";
 require "src/Domain/Enrollment/EnrollmentInterval.php";
 require "src/Domain/Enrollment/EnrollmentCreationService.php";
-require "src/Security/AuditIntegrityChain.php";
 $pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $student=(int)$pdo->query("SELECT id FROM alunos WHERE email=\"foundation-http@example.test\" AND ativo=1 LIMIT 1")->fetchColumn();
 $plan=(int)$pdo->query("SELECT id FROM planos WHERE nome=\"Plano HTTP Bloco 03\" AND situacao=\"ATIVO\" ORDER BY id DESC LIMIT 1")->fetchColumn();
