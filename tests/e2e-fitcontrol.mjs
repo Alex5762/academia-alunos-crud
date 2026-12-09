@@ -323,7 +323,7 @@ for (const engine of engines) {
       engine.name + ": cobrança ativa do aluno E2E não possui ação de pagamento única.");
     const paymentChargeLabel = await paymentAction.locator("xpath=ancestor::article[contains(@class,'finance-charge')]")
       .locator(".finance-charge-id").innerText();
-    const paymentChargeMatch = paymentChargeLabel.match(/Cobrança #(\\d+)/);
+    const paymentChargeMatch = paymentChargeLabel.match(/Cobrança #(\d+)/);
     ensure(Boolean(paymentChargeMatch), engine.name + ": identificador da cobrança de pagamento não foi encontrado.");
     const paymentChargeId = paymentChargeMatch[1];
     await paymentAction.locator("summary").click();
@@ -333,7 +333,7 @@ for (const engine of engines) {
     await paymentForm.locator('input[name="data_pagamento"]').fill(todayStartDate);
     await paymentForm.locator('input[name="observacao"]').fill("Pagamento E2E do Bloco 05");
     await paymentForm.getByRole("button", { name: "Confirmar pagamento" }).click();
-    await page.getByRole("status").filter({ hasText: /Pagamento #\\d+ registrado com sucesso/ }).waitFor();
+    await page.getByRole("status").filter({ hasText: /Pagamento #\d+ registrado com sucesso/ }).waitFor();
 
     await page.goto(
       baseUrl + "/financeiro.php?inicio=" + todayStartDate + "&fim=" + financeEndDate,
@@ -357,7 +357,7 @@ for (const engine of engines) {
       engine.name + ": cobrança da matrícula cancelada não possui ação de cancelamento única.");
     const cancelChargeLabel = await cancelAction.locator("xpath=ancestor::article[contains(@class,'finance-charge')]")
       .locator(".finance-charge-id").innerText();
-    const cancelChargeMatch = cancelChargeLabel.match(/Cobrança #(\\d+)/);
+    const cancelChargeMatch = cancelChargeLabel.match(/Cobrança #(\d+)/);
     ensure(Boolean(cancelChargeMatch), engine.name + ": identificador da cobrança cancelável não foi encontrado.");
     const cancelChargeId = cancelChargeMatch[1];
     await cancelAction.locator("summary").click();
