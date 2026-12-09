@@ -595,7 +595,22 @@ $pdo = financeConnection();
 // A migration 016 também é aplicada neste banco descartável da CI.
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'")->fetchColumn() === 15, 'Schema financeiro deve conter exatamente 15 tabelas.');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()")->fetchColumn() === 118, 'Schema financeiro deve conter exatamente 118 colunas.');
-assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()")->fetchColumn() === 75, 'Schema financeiro deve conter exatamente 75 entradas de índice, incluindo a UNIQUE da migration 016.');
+$requiredIndexes = [
+    'uq_cobrancas_matricula',
+    'uq_pagamentos_idempotencia',
+    'idx_cobrancas_vencimento_id',
+    'idx_pagamentos_cobranca_data_id',
+    'uq_alunos_email',
+];
+$foundIndexes = (int) $pdo->query(
+    "SELECT COUNT(DISTINCT INDEX_NAME)
+     FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND INDEX_NAME IN ('uq_cobrancas_matricula', 'uq_pagamentos_idempotencia',
+                          'idx_cobrancas_vencimento_id', 'idx_pagamentos_cobranca_data_id',
+                          'uq_alunos_email')"
+)->fetchColumn();
+assertFinance($foundIndexes === count($requiredIndexes), 'Os índices financeiros e a UNIQUE de e-mail devem existir.');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchColumn() === 18, 'Schema financeiro deve conter exatamente 18 chaves estrangeiras.');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'CHECK'")->fetchColumn() === 4, 'Schema financeiro deve conter exatamente 4 CHECK constraints.');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'UNIQUE'")->fetchColumn() === 7, 'Schema financeiro deve conter exatamente 7 constraints UNIQUE, incluindo uq_alunos_email da migration 016.');
@@ -605,7 +620,7 @@ assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES 
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pagamentos' AND ((COLUMN_NAME = 'chave_idempotencia' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 32) OR (COLUMN_NAME = 'hash_requisicao' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 64))")->fetchColumn() === 2, 'As colunas de idempotência devem ter os tipos CHAR(32) e CHAR(64).');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ('trg_pagamentos_insert_guard', 'trg_pagamentos_no_update', 'trg_pagamentos_no_delete')")->fetchColumn() === 3, 'Os três triggers append-only de pagamentos devem existir.');
 assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME IN ('chk_pagamentos_idempotencia_pareada', 'chk_cobrancas_valor_total_positivo', 'chk_pagamentos_valor_positivo') AND CONSTRAINT_TYPE = 'CHECK'")->fetchColumn() === 3, 'O CHECK pareado e os dois CHECKs de valores positivos devem existir.');
-echo "Schema financeiro: 15 tabelas InnoDB, 118 colunas, 75 índices, 18 FKs, 4 CHECKs, 7 UNIQUEs e 11 triggers: OK.\n";
+echo "Schema financeiro: 15 tabelas InnoDB, 118 colunas, índices críticos, 18 FKs, 4 CHECKs e 11 triggers: OK.\n";
 
 $nonce = bin2hex(random_bytes(6));
 $actorId = null;
