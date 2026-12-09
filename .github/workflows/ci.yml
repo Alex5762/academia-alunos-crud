@@ -461,6 +461,16 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/foundation-http.sh
+      - name: Verify Block 05 authenticated financial HTTP flows
+        env:
+          APP_ENV: production
+          BASE_URL: http://127.0.0.1:8080
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: bash tests/finance-http.sh
 
   block-05-finance:
     name: Block 05 finance (${{ matrix.database-name }})
