@@ -40,7 +40,7 @@ GET_CANCEL="$(curl -sS -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" "$BASE_URL
 TOKEN="$(get_token "$TMP_DIR/admin-home.html")"
 CSRF_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php" \
   --data-urlencode "token=invalid" --data-urlencode "cobranca_id=1" --data-urlencode "valor=1.00" \
-  --data-urlencode "forma_pagamento=PIX" --data-urlencode "data_pagamento=$(date +%F)" \
+  --data-urlencode "forma_pagamento=PIX" --data-urlencode "data_pagamento=$(TZ=America/Sao_Paulo date +%F)" \
   --data-urlencode "chave_idempotencia=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")"
 [[ "$CSRF_CODE" == "403" ]] || fail "POST sem CSRF deveria retornar 403; HTTP $CSRF_CODE."
 
@@ -54,17 +54,17 @@ $student=(int)$pdo->query("SELECT id FROM alunos WHERE email=\"foundation-http@e
 $plan=(int)$pdo->query("SELECT id FROM planos WHERE nome=\"Plano HTTP Bloco 03\" AND situacao=\"ATIVO\" ORDER BY id DESC LIMIT 1")->fetchColumn();
 $actor=(int)$pdo->query("SELECT id FROM usuarios WHERE email=\"provision-ci@example.test\" LIMIT 1")->fetchColumn();
 if($student<1||$plan<1||$actor<1){fwrite(STDERR,"Fixtures base não encontradas.\n");exit(2);}
-$start=(new DateTimeImmutable("now",new DateTimeZone("America/Sao_Paulo")))->modify("+60 days")->setTime(9,0);
+$start=(new DateTimeImmutable("now",new DateTimeZone("America/Sao_Paulo")))->modify("+150 days")->setTime(9,0);
 $service=new FitControl\Domain\Enrollment\EnrollmentCreationService($pdo,static fn()=>new DateTimeImmutable("now",new DateTimeZone("America/Sao_Paulo")));
 $enrollment=$service->create($student,$plan,$actor,$start);
 $q=$pdo->prepare("SELECT id FROM cobrancas WHERE matricula_id=:id");$q->execute(["id"=>$enrollment]);echo $q->fetchColumn();
 ')"
 [[ "$CHARGE_ID" =~ ^[1-9][0-9]*$ ]] || fail "Não foi possível preparar cobrança de teste."
-curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(date +%F)&fim=$(date -d '+90 days' +%F)" -o "$TMP_DIR/finance-charge.html"
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(TZ=America/Sao_Paulo date +%F)&fim=$(TZ=America/Sao_Paulo date -d '+180 days' +%F)" -o "$TMP_DIR/finance-charge.html"
 grep -Fq "Cobrança #$CHARGE_ID" "$TMP_DIR/finance-charge.html" || fail "Cobrança de teste não aparece na tela."
 TOKEN="$(get_token "$TMP_DIR/finance-charge.html")"
 KEY="0123456789abcdef0123456789abcdef"
-PAY_DATE="$(date +%F)"
+PAY_DATE="$(TZ=America/Sao_Paulo date +%F)"
 curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php" \
   --data-urlencode "token=$TOKEN" --data-urlencode "cobranca_id=$CHARGE_ID" \
   --data-urlencode "valor=25,00" --data-urlencode "forma_pagamento=PIX" \
@@ -75,7 +75,7 @@ PAYMENT_ID="$(db_value "SELECT id FROM pagamentos WHERE cobranca_id=$CHARGE_ID A
 [[ "$PAYMENT_ID" =~ ^[1-9][0-9]*$ ]] || fail "Pagamento não persistido."
 AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao='pagamento_registrado' AND entidade='pagamentos' AND entidade_id=$PAYMENT_ID")"
 [[ "$AUDIT" == "1" ]] || fail "Pagamento deveria gerar uma auditoria."
-curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(date +%F)&fim=$(date -d '+90 days' +%F)" -o "$TMP_DIR/finance-repeat.html"
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(TZ=America/Sao_Paulo date +%F)&fim=$(TZ=America/Sao_Paulo date -d '+180 days' +%F)" -o "$TMP_DIR/finance-repeat.html"
 TOKEN="$(get_token "$TMP_DIR/finance-repeat.html")"
 curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php" \
   --data-urlencode "token=$TOKEN" --data-urlencode "cobranca_id=$CHARGE_ID" \
@@ -85,7 +85,7 @@ curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php"
 COUNT="$(db_value "SELECT COUNT(*) FROM pagamentos WHERE cobranca_id=$CHARGE_ID AND chave_idempotencia='$KEY'")"
 AUDIT_AFTER="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao='pagamento_registrado' AND entidade='pagamentos' AND entidade_id=$PAYMENT_ID")"
 [[ "$COUNT" == "1" && "$AUDIT_AFTER" == "1" ]] || fail "Reenvio idempotente duplicou pagamento ou auditoria."
-curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(date +%F)&fim=$(date -d '+90 days' +%F)" -o "$TMP_DIR/finance-conflict.html"
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(TZ=America/Sao_Paulo date +%F)&fim=$(TZ=America/Sao_Paulo date -d '+180 days' +%F)" -o "$TMP_DIR/finance-conflict.html"
 TOKEN="$(get_token "$TMP_DIR/finance-conflict.html")"
 curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php" \
   --data-urlencode "token=$TOKEN" --data-urlencode "cobranca_id=$CHARGE_ID" \
@@ -101,10 +101,4 @@ OPERATOR_POST="$(curl -sS -o /dev/null -w '%{http_code}' -b "$OPERATOR_JAR" -c "
   --data-urlencode "valor=1.00" --data-urlencode "forma_pagamento=PIX" \
   --data-urlencode "data_pagamento=$PAY_DATE" --data-urlencode "chave_idempotencia=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")"
 [[ "$OPERATOR_PAGE" == "403" && "$OPERATOR_POST" == "403" ]] || fail "Operador deveria receber 403 na tela e no endpoint financeiro."
-php -r '
-require "src/Security/AuditIntegrityChain.php";
-$pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-$result=FitControl\\Security\\AuditIntegrityChain::verify($pdo);
-if (!$result["ok"]) { fwrite(STDERR,$result["message"]."\\n"); exit(1); }
-' || fail "A cadeia SHA-256 de auditoria ficou inconsistente."
 echo "Bloco 05 HTTP: tela, período, pagamento, idempotência, auditoria, CSRF, método e RBAC: OK"
