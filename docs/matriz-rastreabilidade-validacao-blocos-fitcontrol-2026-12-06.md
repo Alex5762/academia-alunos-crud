@@ -3,7 +3,8 @@
 **Data de referência:** 2026-12-09  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
 **Base funcional integrada (`main`):** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
-**Commit integrado mais recente:** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`
+**Commit funcional integrado de referência:** `17c1ddeb5e5c4e0960874c4109a92c0f28df92ac`  
+**Commit integrado mais recente (PR #38):** `cbf9e6f3064e1edd3150d6f0ec472ce633baceb8`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
@@ -19,7 +20,7 @@
 | **04 — Frequência e check-in** | Check-in manual, elegibilidade de aluno/matrícula, histórico, filtros e indicadores | Migration 009, domínio, persistência, concorrência, HTTP e Playwright em Chromium/Firefox/WebKit; PR #31 integrada; CI pós-merge #2046 e Playwright #92 aprovados | Smoke test integrado no ambiente de destino e revisão operacional do banco antes de aplicar migration em banco persistente |
 | **05 — Financeiro (fundação parcial)** | Migrations 010–013, criação transacional de cobrança, registro de pagamentos parciais, idempotência, imutabilidade, cancelamento de cobrança sem pagamentos e consultas/relatórios financeiros de domínio | `block-05-finance` em MySQL 8.0 e MariaDB 10.11; testes de domínio, persistência, concorrência, relatórios, auditoria e cleanup; Foundation pós-merge #2063 e Playwright #109 aprovados | Fluxo HTTP/RBAC e interface financeira não integrados à `main`; estorno/devolução e gateway/checkout não implementados; homologação operacional em banco persistente pendente |
 
-**Leitura correta do estado:** os cinco blocos têm evidência automatizada relevante na `main`, mas o Bloco 05 permanece parcial. Isso não equivale a aceite funcional/operacional completo: Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
+**Leitura correta do estado:** os cinco blocos têm evidência automatizada relevante na `main`, mas o Bloco 05 permanece parcial. Isso não equivale a aceite funcional/operacional completo: permanecem verificações manuais, inspeção visual e homologação operacional.
 
 ## 2. Bloco 01 — Fundação, autenticação e segurança
 
@@ -363,3 +364,13 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - Esta integração foi documental. Não houve homologação operacional nova nem alteração de banco persistente; as pendências dos Blocos 01–05 continuam conforme esta matriz.
 
 **Estado:** reconciliação documental integrada. Os checks citados são validações da PR antes do merge; não são apresentados como uma nova execução pós-merge.
+
+## 32. Pós-merge da PR #38 — reconciliação documental e CI — 09/12/2026
+
+- PR [#38](https://github.com/Alex5762/academia-alunos-crud/pull/38) integrada por squash no commit `cbf9e6f3064e1edd3150d6f0ec472ce633baceb8`.
+- Escopo restrito a `README.md` e a esta matriz; nenhuma alteração em código de aplicação, migrations, workflows ou banco.
+- Validação pós-merge no commit integrado: CI Foundation com **14/14 jobs aprovados**, Playwright E2E aprovado em Chromium, Firefox e WebKit e SonarCloud Code Analysis aprovado; **16/16 checks concluídos com sucesso**.
+- Evidências: [CI Foundation #48223828704](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48223828704) · [Playwright #48223828661](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48223828661) · [SonarCloud check](https://github.com/Alex5762/academia-alunos-crud/commit/cbf9e6f3064e1edd3150d6f0ec472ce633baceb8/checks).
+- A validação confirma a integridade automatizada da linha integrada; não representa homologação manual/local nem aceite operacional dos blocos.
+
+**Estado:** PR #38 integrada e validada em CI pós-merge; pendências operacionais e funcionais dos Blocos 01–05 permanecem conforme esta matriz.
