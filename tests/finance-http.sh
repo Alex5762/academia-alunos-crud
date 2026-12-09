@@ -101,6 +101,35 @@ OPERATOR_POST="$(curl -sS -o /dev/null -w '%{http_code}' -b "$OPERATOR_JAR" -c "
   --data-urlencode "data_pagamento=$PAY_DATE" --data-urlencode "chave_idempotencia=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")"
 [[ "$OPERATOR_PAGE" == "403" && "$OPERATOR_POST" == "403" ]] || fail "Operador deveria receber 403 na tela e no endpoint financeiro."
 
+# Segunda matrícula isolada: cancelar a matrícula agendada e depois a cobrança sem pagamentos.
+CANCEL_CHARGE_ID="$(php -r '
+require "src/Domain/Enrollment/EnrollmentPeriodCalculator.php";
+require "src/Domain/Enrollment/EnrollmentInterval.php";
+require "src/Domain/Enrollment/EnrollmentStatus.php";
+require "src/Domain/Enrollment/EnrollmentCreationService.php";
+require "src/Domain/Enrollment/EnrollmentCancellationService.php";
+$pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$student=(int)$pdo->query("SELECT id FROM alunos WHERE email=\\"foundation-http@example.test\\" AND ativo=1 LIMIT 1")->fetchColumn();
+$plan=(int)$pdo->query("SELECT id FROM planos WHERE nome=\\"Plano HTTP Bloco 03\\" AND situacao=\\"ATIVO\\" ORDER BY id DESC LIMIT 1")->fetchColumn();
+$actor=(int)$pdo->query("SELECT id FROM usuarios WHERE email=\\"provision-ci@example.test\\" LIMIT 1")->fetchColumn();
+$clock=static fn()=>new DateTimeImmutable("now",new DateTimeZone("America/Sao_Paulo"));
+$start=$clock()->modify("+240 days")->setTime(9,0);
+$enrollment=(new FitControl\\Domain\\Enrollment\\EnrollmentCreationService($pdo,$clock))->create($student,$plan,$actor,$start);
+(new FitControl\\Domain\\Enrollment\\EnrollmentCancellationService($pdo,$clock))->cancel($student,$enrollment,$actor,"Fixture de teste financeiro");
+$q=$pdo->prepare("SELECT id FROM cobrancas WHERE matricula_id=:id");$q->execute(["id"=>$enrollment]);echo $q->fetchColumn();
+')"
+[[ "$CANCEL_CHARGE_ID" =~ ^[1-9][0-9]*$ ]] || fail "Não foi possível preparar cobrança cancelável."
+curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(TZ=America/Sao_Paulo date +%F)&fim=$(TZ=America/Sao_Paulo date -d '+300 days' +%F)" -o "$TMP_DIR/finance-cancel.html"
+grep -Fq "Cobrança #$CANCEL_CHARGE_ID" "$TMP_DIR/finance-cancel.html" || fail "Cobrança cancelável não aparece na tela."
+TOKEN="$(get_token "$TMP_DIR/finance-cancel.html")"
+curl -fsS -L -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/cancelar-cobranca.php" \
+  --data-urlencode "token=$TOKEN" --data-urlencode "cobranca_id=$CANCEL_CHARGE_ID" \
+  --data-urlencode "motivo=Cancelamento HTTP de teste" -o "$TMP_DIR/charge-cancel.html"
+grep -Fq 'Cobrança cancelada com sucesso' "$TMP_DIR/charge-cancel.html" || fail "Cancelamento HTTP da cobrança não foi confirmado."
+CANCELLED_AT="$(db_value "SELECT cancelada_em_utc FROM cobrancas WHERE id=$CANCEL_CHARGE_ID")"
+CANCEL_AUDIT="$(db_value "SELECT COUNT(*) FROM auditoria WHERE acao='cobranca_cancelada' AND entidade='cobrancas' AND entidade_id=$CANCEL_CHARGE_ID")"
+[[ -n "$CANCELLED_AT" && "$CANCEL_AUDIT" == "1" ]] || fail "Cancelamento não persistiu ou não gerou auditoria."
+
 php -r '
 require "src/Security/AuditIntegrityChain.php";
 $pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
