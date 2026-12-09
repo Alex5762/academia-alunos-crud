@@ -100,4 +100,13 @@ OPERATOR_POST="$(curl -sS -o /dev/null -w '%{http_code}' -b "$OPERATOR_JAR" -c "
   --data-urlencode "valor=1.00" --data-urlencode "forma_pagamento=PIX" \
   --data-urlencode "data_pagamento=$PAY_DATE" --data-urlencode "chave_idempotencia=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")"
 [[ "$OPERATOR_PAGE" == "403" && "$OPERATOR_POST" == "403" ]] || fail "Operador deveria receber 403 na tela e no endpoint financeiro."
-echo "Bloco 05 HTTP: tela, período, pagamento, idempotência, auditoria, CSRF, método e RBAC: OK"
+
+php -r '
+require "src/Security/AuditIntegrityChain.php";
+$pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$result=\\FitControl\\Security\\AuditIntegrityChain::verify($pdo);
+if (!$result["ok"]) { fwrite(STDERR,$result["message"]."\\n"); exit(1); }
+echo "Cadeia SHA-256: ".$result["chained_count"]." evento(s) verificado(s).\\n";
+' || fail "A cadeia SHA-256 de auditoria ficou inconsistente."
+
+echo "Bloco 05 HTTP: tela, período, pagamento, idempotência, auditoria, CSRF, método, RBAC e integridade: OK"
