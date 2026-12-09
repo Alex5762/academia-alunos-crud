@@ -109,14 +109,22 @@ require "src/Domain/Enrollment/EnrollmentStatus.php";
 require "src/Domain/Enrollment/EnrollmentCreationService.php";
 require "src/Domain/Enrollment/EnrollmentCancellationService.php";
 $pdo=new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4",getenv("DB_HOST"),getenv("DB_PORT"),getenv("DB_NAME")),getenv("DB_USER"),getenv("DB_PASSWORD"),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-$student=(int)$pdo->query("SELECT id FROM alunos WHERE email=\\"foundation-http@example.test\\" AND ativo=1 LIMIT 1")->fetchColumn();
-$plan=(int)$pdo->query("SELECT id FROM planos WHERE nome=\\"Plano HTTP Bloco 03\\" AND situacao=\\"ATIVO\\" ORDER BY id DESC LIMIT 1")->fetchColumn();
-$actor=(int)$pdo->query("SELECT id FROM usuarios WHERE email=\\"provision-ci@example.test\\" LIMIT 1")->fetchColumn();
+$q=$pdo->prepare("SELECT id FROM alunos WHERE email=? AND ativo=1 LIMIT 1");
+$q->execute(["foundation-http@example.test"]);
+$student=(int)$q->fetchColumn();
+$q=$pdo->prepare("SELECT id FROM planos WHERE nome=? AND situacao=? ORDER BY id DESC LIMIT 1");
+$q->execute(["Plano HTTP Bloco 03","ATIVO"]);
+$plan=(int)$q->fetchColumn();
+$q=$pdo->prepare("SELECT id FROM usuarios WHERE email=? LIMIT 1");
+$q->execute(["provision-ci@example.test"]);
+$actor=(int)$q->fetchColumn();
 $clock=static fn()=>new DateTimeImmutable("now",new DateTimeZone("America/Sao_Paulo"));
 $start=$clock()->modify("+240 days")->setTime(9,0);
-$enrollment=(new FitControl\\Domain\\Enrollment\\EnrollmentCreationService($pdo,$clock))->create($student,$plan,$actor,$start);
-(new FitControl\\Domain\\Enrollment\\EnrollmentCancellationService($pdo,$clock))->cancel($student,$enrollment,$actor,"Fixture de teste financeiro");
-$q=$pdo->prepare("SELECT id FROM cobrancas WHERE matricula_id=:id");$q->execute(["id"=>$enrollment]);echo $q->fetchColumn();
+$enrollment=(new \FitControl\Domain\Enrollment\EnrollmentCreationService($pdo,$clock))->create($student,$plan,$actor,$start);
+(new \FitControl\Domain\Enrollment\EnrollmentCancellationService($pdo,$clock))->cancel($student,$enrollment,$actor,"Fixture de teste financeiro");
+$q=$pdo->prepare("SELECT id FROM cobrancas WHERE matricula_id=?");
+$q->execute([$enrollment]);
+echo $q->fetchColumn();
 ')"
 [[ "$CANCEL_CHARGE_ID" =~ ^[1-9][0-9]*$ ]] || fail "Não foi possível preparar cobrança cancelável."
 curl -fsS -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php?inicio=$(TZ=America/Sao_Paulo date +%F)&fim=$(TZ=America/Sao_Paulo date -d '+300 days' +%F)" -o "$TMP_DIR/finance-cancel.html"
