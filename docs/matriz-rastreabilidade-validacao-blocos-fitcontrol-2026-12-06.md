@@ -425,3 +425,23 @@ Esta seção atualiza o destino de homologação: a VM Muse é o ambiente de ref
 - O resultado amplia a validação automatizada do fluxo financeiro pela interface. Não representa gateway/checkout, recorrência, parcelamento automático, estorno/devolução nem homologação operacional em banco persistente.
 
 **Estado:** PR #44 integrada e validada em CI pós-merge. O Bloco 05 permanece parcial e a homologação operacional do FitControl continua pendente.
+
+
+## 37. Checklist de encerramento da versão atual — pendente de execução
+
+Este checklist separa evidência automatizada de aceite operacional. Marcar cada item somente após executar e registrar a evidência no ambiente de destino. A VM Muse é volátil; antes de cada sessão, seguir seu preflight e não presumir que arquivos, serviços ou banco persistem. XAMPP no notebook do desenvolvedor não é requisito.
+
+- [ ] **Definir o ambiente-alvo e responsável:** identificar explicitamente host, versão de PHP, servidor web, banco/versão e janela autorizada. Não usar banco pessoal nem banco desconhecido como alvo de teste.
+- [ ] **Backup e recuperação:** confirmar backup completo, localização segura, data, tamanho e procedimento de restauração testado ou evidenciado antes de qualquer alteração.
+- [ ] **Identidade e estrutura do banco:** confirmar schema correto, engine InnoDB nas tabelas relacionadas, tabelas/colunas/índices/triggers existentes e compatibilidade com a versão de banco. Interromper se houver divergência não explicada.
+- [ ] **Estado das migrations:** inventariar migrations já aplicadas e pendentes, incluindo a sequência financeira 010–013 e a migration 016 quando aplicável. Não reaplicar migration nem executar scripts de preparação de testes sobre banco persistente.
+- [ ] **Contas e perfis:** revisar contas preexistentes, confirmar que somente pessoas autorizadas possuem perfil Administrador, provisionar/revisar o primeiro administrador conforme o runbook e validar troca de senha temporária.
+- [ ] **Smoke tests funcionais:** registrar login/logout, sessão, troca de senha, permissões por perfil, CRUD e busca de alunos, planos/matrículas, revisão legada, check-in/frequência e fluxos financeiros disponíveis no escopo implantado.
+- [ ] **Financeiro:** validar visualização de cobranças/histórico, registro de pagamento parcial, idempotência percebida pelo fluxo aplicável e cancelamento somente de cobrança elegível sem pagamentos. Não interpretar gateway/checkout, recorrência, parcelamento automático ou estorno/devolução como entregues.
+- [ ] **Inspeção visual e responsividade:** conferir navegação, formulários, mensagens, tabelas e telas em viewport desktop e móvel no ambiente de destino; registrar eventuais diferenças dos testes Playwright.
+- [ ] **HTTPS e proxy:** confirmar HTTPS externo, IPs efetivamente vistos em `REMOTE_ADDR`, lista exata `TRUSTED_PROXY_IPS`, sobrescrita de `X-Forwarded-Proto` pelo proxy confiável e atributo `Secure` do cookie em acesso HTTPS. Não considerar CI substituta dessa verificação real.
+- [ ] **Auditoria e integridade:** confirmar que operações críticas geram eventos esperados e que a cadeia de auditoria permanece íntegra, sem inserção/alteração manual de eventos.
+- [ ] **Registro de resultados:** documentar data, ambiente, versão/commit implantado, responsável, passos executados, resultados, evidências e itens bloqueados. Não marcar itens não executados como aprovados.
+- [ ] **Aceite e release:** após corrigir bloqueios e revisar limitações conhecidas, registrar aceite explícito do responsável e só então preparar uma release estável.
+
+**Critério de encerramento:** a versão atual pode ser considerada operacionalmente aceita somente após os itens aplicáveis serem executados no ambiente-alvo, os bloqueios serem resolvidos ou formalmente aceitos e as evidências serem registradas. A aprovação de CI/Playwright comprova os cenários automatizados nos ambientes descartáveis, não substitui backup, inspeção do banco real, configuração de infraestrutura ou aceite operacional.
