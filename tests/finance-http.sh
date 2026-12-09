@@ -37,7 +37,7 @@ grep -Fq 'Recebido no período' "$TMP_DIR/finance.html" || fail "Resumo financei
 GET_PAYMENT="$(curl -sS -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php")"
 GET_CANCEL="$(curl -sS -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" "$BASE_URL/cancelar-cobranca.php")"
 [[ "$GET_PAYMENT" == "405" && "$GET_CANCEL" == "405" ]] || fail "Endpoints POST aceitaram método GET."
-TOKEN="$(get_token "$TMP_DIR/finance.html")"
+TOKEN="$(get_token "$TMP_DIR/admin-home.html")"
 CSRF_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/registrar-pagamento.php" \
   --data-urlencode "token=invalid" --data-urlencode "cobranca_id=1" --data-urlencode "valor=1.00" \
   --data-urlencode "forma_pagamento=PIX" --data-urlencode "data_pagamento=$(date +%F)" \
