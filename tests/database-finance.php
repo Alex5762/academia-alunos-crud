@@ -10,6 +10,7 @@ use FitControl\Domain\Finance\FinanceMoneyFormatter;
 use FitControl\Domain\Finance\FinancePaymentHistoryQuery;
 use FitControl\Domain\Reports\FinanceReportQuery;
 use FitControl\Domain\Reports\ReportPeriod;
+use FitControl\Security\AuditIntegrityChain;
 
 require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentPeriodCalculator.php';
 require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentInterval.php';
@@ -22,6 +23,7 @@ require_once dirname(__DIR__) . '/src/Domain/Finance/FinanceMoneyFormatter.php';
 require_once dirname(__DIR__) . '/src/Domain/Finance/FinancePaymentHistoryQuery.php';
 require_once dirname(__DIR__) . '/src/Domain/Reports/ReportPeriod.php';
 require_once dirname(__DIR__) . '/src/Domain/Reports/FinanceReportQuery.php';
+require_once dirname(__DIR__) . '/src/Security/AuditIntegrityChain.php';
 
 function financeConnection(): PDO
 {
@@ -588,6 +590,23 @@ if (($argv[1] ?? '') === '--idempotency-worker') {
 }
 
 $pdo = financeConnection();
+
+// Verificação estrutural do schema final preparado pelas migrations 001–016.
+// A migration 016 também é aplicada neste banco descartável da CI.
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'")->fetchColumn() === 15, 'Schema financeiro deve conter exatamente 15 tabelas.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()")->fetchColumn() === 118, 'Schema financeiro deve conter exatamente 118 colunas.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()")->fetchColumn() === 75, 'Schema financeiro deve conter exatamente 75 entradas de índice, incluindo a UNIQUE da migration 016.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchColumn() === 18, 'Schema financeiro deve conter exatamente 18 chaves estrangeiras.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'CHECK'")->fetchColumn() === 4, 'Schema financeiro deve conter exatamente 4 CHECK constraints.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'UNIQUE'")->fetchColumn() === 7, 'Schema financeiro deve conter exatamente 7 constraints UNIQUE, incluindo uq_alunos_email da migration 016.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()")->fetchColumn() === 11, 'Schema financeiro deve conter exatamente 11 triggers.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND ENGINE = 'InnoDB'")->fetchColumn() === 15, 'Todas as 15 tabelas do schema financeiro devem usar InnoDB.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('cobrancas', 'pagamentos')")->fetchColumn() === 2, 'As tabelas cobrancas e pagamentos devem existir.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pagamentos' AND ((COLUMN_NAME = 'chave_idempotencia' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 32) OR (COLUMN_NAME = 'hash_requisicao' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 64))")->fetchColumn() === 2, 'As colunas de idempotência devem ter os tipos CHAR(32) e CHAR(64).');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ('trg_pagamentos_insert_guard', 'trg_pagamentos_no_update', 'trg_pagamentos_no_delete')")->fetchColumn() === 3, 'Os três triggers append-only de pagamentos devem existir.');
+assertFinance((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME IN ('chk_pagamentos_idempotencia_pareada', 'chk_cobrancas_valor_total_positivo', 'chk_pagamentos_valor_positivo') AND CONSTRAINT_TYPE = 'CHECK'")->fetchColumn() === 3, 'O CHECK pareado e os dois CHECKs de valores positivos devem existir.');
+echo "Schema financeiro: 15 tabelas InnoDB, 118 colunas, 75 índices, 18 FKs, 4 CHECKs, 7 UNIQUEs e 11 triggers: OK.\n";
+
 $nonce = bin2hex(random_bytes(6));
 $actorId = null;
 $studentIds = [];
@@ -730,6 +749,18 @@ try {
     );
 
     $finance = new FinanceService($pdo, $clock);
+
+    assertFinanceInvalid(
+        fn () => $finance->registerPayment(
+            $firstChargeId,
+            $actorId,
+            '1.00',
+            'PIX',
+            '2026-11-22',
+            'invalid-idempotency-key'
+        ),
+        'Chave de idempotência fora do formato hexadecimal de 32 caracteres deve ser recusada.'
+    );
 
     // F-06: chaves distintas, mesma cobrança e pagamentos que somados
     // ultrapassariam o contrato. O lock precisa permitir apenas um deles.
@@ -912,6 +943,30 @@ try {
                 ],
                 'A constraint deve rejeitar pagamento com valor zero ou negativo, após passar pelo guard.',
                 'chk_pagamentos_valor_positivo'
+            );
+        }
+
+        foreach ([
+            ['key' => bin2hex(random_bytes(16)), 'hash' => null],
+            ['key' => null, 'hash' => hash('sha256', 'hash sem chave de idempotência')],
+        ] as $invalidPair) {
+            assertFinanceSqlRejected(
+                $pdo,
+                'INSERT INTO pagamentos (
+                    cobranca_id, valor, forma_pagamento, data_pagamento,
+                    registrado_por, registrado_em_utc, chave_idempotencia, hash_requisicao
+                 ) VALUES (
+                    :charge_id, 1.00, \'PIX\', \'2026-11-22\',
+                    :actor_id, \'2026-11-22 13:00:00\', :idempotency_key, :request_hash
+                 )',
+                [
+                    'charge_id' => $firstChargeId,
+                    'actor_id' => $actorId,
+                    'idempotency_key' => $invalidPair['key'],
+                    'request_hash' => $invalidPair['hash'],
+                ],
+                'O banco deve rejeitar chave e hash de idempotência quando apenas um dos campos estiver preenchido.',
+                'chk_pagamentos_idempotencia_pareada'
             );
         }
     } finally {
@@ -1205,6 +1260,16 @@ try {
         $audit->execute(['actor_id' => $actorId, 'action' => $action, 'entity' => $entity, 'entity_id' => $entityId]);
         assertFinance((int) $audit->fetchColumn() === 1, 'Evento de auditoria ausente: ' . $action);
     }
+
+    $auditIntegrity = AuditIntegrityChain::verify($pdo);
+    assertFinance(
+        $auditIntegrity['ok'],
+        'A cadeia SHA-256 de auditoria deve permanecer íntegra após os fluxos financeiros: ' . $auditIntegrity['message']
+    );
+    assertFinance(
+        $auditIntegrity['chained_count'] > 0,
+        'Os eventos financeiros devem estar presentes na cadeia de auditoria.'
+    );
 
     echo "Financeiro transacional: OK; idempotência, corrida de saldo em duas conexões, pagamentos parciais, constraints positivas, imutabilidade, revisão de matrícula, histórico e auditoria validados.\n";
 } finally {
