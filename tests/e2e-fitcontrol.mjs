@@ -37,7 +37,24 @@ async function logout(page, engineName) {
 async function filterStudents(page, search, status) {
   await page.locator("#busca").fill(search);
   await page.locator("#status").selectOption(status);
-  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+
+  // O filtro é server-side (GET). Aguarda a URL correspondente antes de
+  // consultar a tabela, evitando ler o HTML anterior em engines mais lentos.
+  await Promise.all([
+    page.waitForURL((url) =>
+      url.pathname.endsWith("/index.php") &&
+      url.searchParams.get("busca") === search &&
+      url.searchParams.get("status") === status,
+      { waitUntil: "domcontentloaded" },
+    ),
+    page.getByRole("button", { name: "Aplicar filtros" }).click(),
+  ]);
+
+  ensure(
+    await page.locator("#busca").inputValue() === search &&
+    await page.locator("#status").inputValue() === status,
+    "O formulário não preservou os filtros após a navegação.",
+  );
 }
 
 async function assertNoGlobalOverflow(page, engineName, widthLabel) {
