@@ -19,7 +19,7 @@ permissions:
 jobs:
   php-quality:
     name: PHP quality and unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,7 @@ jobs:
 
   foundation-database:
     name: Foundation database (${{ matrix.database-name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -126,7 +126,7 @@ jobs:
 
   block-02-student-status:
     name: Block 02 student status (${{ matrix.database-name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -189,7 +189,7 @@ jobs:
 
   foundation-http:
     name: Foundation HTTP integration (MySQL 8.0)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       database:
         image: mysql:8.0
@@ -256,7 +256,7 @@ jobs:
 
   webroot-protection:
     name: Apache webroot protection
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -271,7 +271,7 @@ jobs:
 
   block-03-migrations:
     name: Block 03 migrations (${{ matrix.database-name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -320,7 +320,7 @@ jobs:
 
   block-03-domain:
     name: Block 03 domain and persistence (${{ matrix.database-name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -395,7 +395,7 @@ jobs:
 
   block-03-http:
     name: Block 03 HTTP integration (MySQL 8.0)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       database:
         image: mysql:8.0
@@ -495,7 +495,7 @@ jobs:
 
   block-05-finance:
     name: Block 05 finance (${{ matrix.database-name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
