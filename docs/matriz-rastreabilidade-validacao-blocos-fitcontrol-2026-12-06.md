@@ -485,3 +485,14 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 - O checklist operacional da seção 37 permanece **integralmente pendente até execução e registro no ambiente-alvo**. A VM Muse é volátil e não pode ser presumida disponível ou preservada. XAMPP no notebook não é requisito.
 
 **Próxima etapa recomendada:** antes de qualquer release, reconciliar o Playwright na linha integrada (reexecutar/diagnosticar em uma base atualizada sem incorporar instrumentação temporária sem justificativa) e, separadamente, retomar o preflight da VM Muse somente quando ela estiver disponível. Não executar migrations em banco persistente ou desconhecido.
+
+
+
+## 40. Reexecução do Playwright pós-merge da PR #49 — 11/12/2026
+
+- A reexecução do job que havia falhado no workflow Playwright pós-merge da PR #49 (run [#48678633337](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48678633337), job Browser E2E ID `149701578130`) terminou com **success**.
+- O log confirmou os cenários de Bloco 04 e Bloco 05 e os fluxos gerais de autenticação/CRUD nos três engines: Chromium, Firefox e WebKit.
+- Portanto, a falha anterior do Playwright na linha integrada não se reproduziu nessa nova tentativa. O histórico do workflow continua registrando a tentativa anterior com falha; esta reexecução bem-sucedida deve ser lida como evidência adicional, não como apagamento do histórico.
+- A execução bem-sucedida não identifica a causa da falha intermitente nem prova estabilidade sob todas as condições. Não houve alteração de código, migration ou banco para obter esse resultado.
+
+**Estado atualizado:** na base integrada da PR #49, Foundation pós-merge 14/14 e Playwright E2E com reexecução aprovada em Chromium/Firefox/WebKit. A PR #50 continua sendo diagnóstico temporário e não é necessária para explicar o resultado desta reexecução. O checklist de homologação operacional da seção 37 permanece pendente; o Bloco 05 permanece parcial.
