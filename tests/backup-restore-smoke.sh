@@ -12,6 +12,9 @@ fail() {
 [[ "$(printenv DB_NAME || true)" == "academia_alunos" ]] || fail "DB_NAME deve ser exatamente academia_alunos."
 [[ "$(printenv DB_HOST || true)" == "127.0.0.1" ]] || fail "DB_HOST deve ser exatamente 127.0.0.1."
 [[ "$(printenv DB_USER || true)" == "root" ]] || fail "DB_USER deve ser root no serviço descartável do CI."
+[[ "$(printenv DB_PORT || true)" == "3306" ]] || fail "DB_PORT deve ser exatamente 3306."
+[[ "$(printenv DB_PASSWORD || true)" == "root" ]] || fail "DB_PASSWORD deve corresponder à credencial descartável do serviço do CI."
+[[ "$(printenv GITHUB_REPOSITORY || true)" == "Alex5762/academia-alunos-crud" ]] || fail "Este teste está limitado ao repositório FitControl autorizado."
 [[ "$(printenv GITHUB_RUN_ID || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ID ausente ou inválido."
 [[ "$(printenv GITHUB_RUN_ATTEMPT || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ATTEMPT ausente ou inválido."
 
