@@ -1,0 +1,51 @@
+name: FitControl release validation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fitcontrol-release-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  foundation:
+    name: Foundation and database validation
+    uses: ./.github/workflows/ci.yml
+
+  browsers:
+    name: Browser E2E validation
+    needs: foundation
+    uses: ./.github/workflows/playwright-e2e.yml
+
+  report:
+    name: Release validation summary
+    if: always()
+    needs: [foundation, browsers]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish consolidated result
+        env:
+          FOUNDATION_RESULT: ${{ needs.foundation.result }}
+          BROWSER_RESULT: ${{ needs.browsers.result }}
+        run: |
+          {
+            echo "## FitControl — release validation"
+            echo
+            echo "| Suite | Result |"
+            echo "|---|---|"
+            echo "| Foundation, migrations, HTTP and finance | ${FOUNDATION_RESULT} |"
+            echo "| Chromium, Firefox and WebKit | ${BROWSER_RESULT} |"
+            echo
+            if [[ "$FOUNDATION_RESULT" == "success" && "$BROWSER_RESULT" == "success" ]]; then
+              echo "**Overall: PASS**"
+            else
+              echo "**Overall: FAIL**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$FOUNDATION_RESULT" == "success" && "$BROWSER_RESULT" == "success" ]]
