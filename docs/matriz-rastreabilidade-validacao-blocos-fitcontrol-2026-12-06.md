@@ -560,3 +560,39 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 - O checklist operacional da seção 37 continua pendente nos itens que exigem ambiente persistente, infraestrutura real e aceite do responsável.
 
 **Estado:** PR #53 integrada; Foundation, Playwright e validação consolidada pré-merge aprovados. Backup/restore automatizado validado pós-merge em MySQL 8.0 e MariaDB 10.11, somente em bancos descartáveis. A próxima etapa é definir e documentar o processo operacional de backup externo e recuperação, sem presumir provedor, credenciais, RPO, RTO ou retenção.
+
+
+
+## 44. Estado pós-merge das PRs #52 e #53 e plano de fechamento — 12/12/2026
+
+### Estado integrado confirmado
+
+- HEAD de referência: `168a6be9ae7b0f864c38e4ac520c9d04247053d1` (merge squash da PR #53).
+- Foundation pós-merge: [run #49035599057](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599057), **14/14 jobs success**.
+- Playwright pós-merge: [run #49035599083](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599083), Chromium/Firefox/WebKit **success**.
+- Os logs dos jobs financeiros pós-merge confirmam o smoke test de backup/restore como OK em MySQL 8.0 e MariaDB 10.11, com comparação de dados e auditoria íntegra após restauração.
+- A validação consolidada completa da PR #53 foi aprovada antes do merge em [run #49022064067](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49022064067). Pós-merge, os workflows push de Foundation e Playwright foram verificados separadamente; não afirmar que houve uma nova execução consolidada pós-merge.
+
+### Plano de fechamento — separar entrega técnica de implantação
+
+**Pode ser fechado com evidência já disponível:**
+- CI Foundation automatizada em MySQL 8.0 e MariaDB 10.11.
+- Playwright E2E em Chromium, Firefox e WebKit.
+- Workflow consolidado de release com relatório PASS/FAIL.
+- Smoke test de backup lógico e restauração em schema isolado descartável, incluindo equivalência de dados/estrutura e verificação da auditoria.
+
+**Ainda exige decisão ou execução externa:**
+- Escolher ambiente-alvo e responsável pelo aceite.
+- Definir destino de backup externo, gestão de chaves/segredos, frequência, retenção, alertas e controle de acesso.
+- Definir metas RPO/RTO com o responsável pelo serviço.
+- Executar e registrar restauração em host/ambiente separado, com validação de cutover e rollback.
+- Inspecionar banco persistente real, migrations pendentes, contas/perfis e dados legados somente após identificar ambiente autorizado e obter backup verificável.
+- Validar HTTPS/proxy, cookies Secure e configuração de proxies confiáveis na infraestrutura de destino.
+- Executar smoke tests funcionais e visuais no ambiente-alvo e registrar aceite.
+- Decidir explicitamente se gateway/checkout e recursos financeiros avançados fazem parte desta versão ou de uma fase posterior. Até essa decisão, o Bloco 05 é parcial por escopo, não por falha dos testes automatizados.
+
+### Critério honesto de encerramento
+
+A implementação e a suíte automatizada de release estão validadas. O projeto **ainda não deve ser declarado operacionalmente implantado/aceito** enquanto os itens externos acima não forem executados ou formalmente dispensados pelo responsável. Não marcar como concluídos backup externo, disaster recovery, HTTPS real ou homologação em banco persistente com base apenas no GitHub Actions.
+
+**Próxima etapa recomendada:** preparar a política operacional de backup e recuperação como decisão documentada, sem escolher provedor, retenção ou metas por suposição; em paralelo, revisar a documentação pública para que o README reflita o estado real integrado.
