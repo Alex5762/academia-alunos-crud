@@ -496,3 +496,19 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 - A execução bem-sucedida não identifica a causa da falha intermitente nem prova estabilidade sob todas as condições. Não houve alteração de código, migration ou banco para obter esse resultado.
 
 **Estado atualizado:** na base integrada da PR #49, Foundation pós-merge 14/14 e Playwright E2E com reexecução aprovada em Chromium/Firefox/WebKit. A PR #50 continua sendo diagnóstico temporário e não é necessária para explicar o resultado desta reexecução. O checklist de homologação operacional da seção 37 permanece pendente; o Bloco 05 permanece parcial.
+
+
+
+## 41. Validação da PR #51 e repetição do Playwright — 12/12/2026
+
+- PR [#51](https://github.com/Alex5762/academia-alunos-crud/pull/51) altera somente esta matriz documental.
+- No commit `a87d309e01d407cff80403573eee6fa0a5747f80`, a CI Foundation concluiu com **14/14 jobs aprovados** (run [#48702200517](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48702200517)).
+- A primeira tentativa do Playwright (run [#48702200568](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48702200568)) falhou no Chromium na asserção que espera `overflow-x: auto|scroll` no contêiner `.attendance-table-wrap`, com a mensagem “histórico não possui rolagem horizontal interna”. A execução parou antes de rodar Firefox e WebKit.
+- O artefato da falha contém uma captura da tela de Frequência após registrar o check-in. A captura não expõe o valor calculado de `overflowX`, nem as dimensões do contêiner, portanto não prova por si só defeito de CSS ou falta de largura na tabela.
+- A inspeção da linha integrada confirmou que `attendance.css` declara `.attendance-table-wrap { overflow-x: auto; }`. Não foi feita alteração de CSS, HTML ou aplicação com base apenas nessa falha.
+- A reexecução isolada do job (job ID `149705767860`, mesma run #48702200568) concluiu com sucesso. O log confirmou Blocos 04/05 e os fluxos gerais nos três navegadores: **Chromium, Firefox e WebKit**.
+- Após a reexecução, a run #48702200568 passou a reportar conclusão **success**. A Foundation permaneceu verde.
+
+**Interpretação:** a asserção de rolagem horizontal falhou uma vez e passou na repetição, assim como o timeout de filtro registrado anteriormente. A causa das falhas intermitentes ainda não está identificada; nenhuma correção funcional foi implementada ou demonstrada. Não classificar o Bloco 04 como defeituoso apenas por esse evento isolado, mas manter a observação em aberto até obter dados diagnósticos em uma nova reprodução.
+
+**Estado:** validações automatizadas da PR #51 concluídas com Foundation 14/14 e Playwright aprovado após reexecução. A PR permanece não mesclada; o checklist operacional da seção 37 permanece pendente e o Bloco 05 continua parcial.
