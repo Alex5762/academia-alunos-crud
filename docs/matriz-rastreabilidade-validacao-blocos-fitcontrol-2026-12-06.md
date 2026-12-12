@@ -456,3 +456,59 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 - A PR #45 não executou homologação na VM Muse nem em banco persistente. O checklist da seção 37 permanece pendente de execução no ambiente-alvo.
 
 **Estado:** PR #45 integrada e validada na CI pós-merge. A homologação operacional permanece pendente; o Bloco 05 continua parcial e os gateways/checkout permanecem no escopo futuro acordado.
+
+
+
+## 39. Estado após PR #49 e diagnóstico E2E da PR #50 — 11/12/2026
+
+### Base integrada e CI pós-merge da PR #49
+
+- PR [#49](https://github.com/Alex5762/academia-alunos-crud/pull/49) integrada por squash no commit `d52b44981b7c6007098b4ea62a1c283fb93ddb72`.
+- A PR fixou os nove jobs da CI Foundation em `ubuntu-24.04`, evitando a resolução variável de `ubuntu-latest` para uma imagem mais nova incompatível com a instalação APT de `default-mysql-client`.
+- CI Foundation pós-merge [run #48678633417](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48678633417): **14/14 jobs aprovados**.
+- Playwright pós-merge [run #48678633337](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48678633337): permaneceu **com falha** após a reexecução do job. A primeira tentativa apontou a verificação de rolagem horizontal interna na frequência; a reexecução passou por esse cenário no Chromium, mas terminou com timeout de `page.waitForURL` no Firefox durante o helper de filtros de alunos. WebKit não foi concluído nessa execução sequencial.
+
+### Diagnóstico isolado na PR #50
+
+- PR [#50](https://github.com/Alex5762/academia-alunos-crud/pull/50), branch `test/diagnostico-filtro-firefox`, alterou somente `tests/e2e-fitcontrol.mjs`.
+- O helper passou a registrar o navegador e o filtro iniciado; em caso de falha, registra URL, método/destino do formulário, valores dos campos, quantidade de botões submit e estado do documento.
+- Na execução da PR #50, Foundation CI concluiu com **14/14 jobs aprovados** e Playwright concluiu com sucesso em **Chromium, Firefox e WebKit**. Os cinco cenários de filtro passaram nos três engines.
+- A falha observada após a PR #49 **não se reproduziu** na PR #50. O resultado não identifica a causa original nem demonstra uma correção funcional; portanto, não atribuir a falha a defeito da aplicação ou do navegador sem evidência adicional.
+- A PR #50 é uma branch/PR de diagnóstico, não integrada à `main`; seus logs não devem ser contabilizados como validação pós-merge. Não houve alteração de PHP, CSS, migrations ou banco persistente.
+
+### Estado consolidado e limites
+
+- A última base funcional integrada aqui registrada é `d52b44981b7c6007098b4ea62a1c283fb93ddb72` (PR #49).
+- A CI Foundation está verde nessa base; o Playwright pós-merge da PR #49 teve falha não reproduzida na execução da PR #50.
+- O resultado verde da PR #50 é evidência de que o cenário passou naquela execução, não de que a linha `main` esteja integralmente verde nem de que a instabilidade esteja definitivamente resolvida.
+- O Bloco 05 continua parcial: checkout/gateway, recorrência, parcelamento automático e estorno/devolução permanecem fora do escopo acordado.
+- O checklist operacional da seção 37 permanece **integralmente pendente até execução e registro no ambiente-alvo**. A VM Muse é volátil e não pode ser presumida disponível ou preservada. XAMPP no notebook não é requisito.
+
+**Próxima etapa recomendada:** antes de qualquer release, reconciliar o Playwright na linha integrada (reexecutar/diagnosticar em uma base atualizada sem incorporar instrumentação temporária sem justificativa) e, separadamente, retomar o preflight da VM Muse somente quando ela estiver disponível. Não executar migrations em banco persistente ou desconhecido.
+
+
+
+## 40. Reexecução do Playwright pós-merge da PR #49 — 11/12/2026
+
+- A reexecução do job que havia falhado no workflow Playwright pós-merge da PR #49 (run [#48678633337](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48678633337), job Browser E2E ID `149701578130`) terminou com **success**.
+- O log confirmou os cenários de Bloco 04 e Bloco 05 e os fluxos gerais de autenticação/CRUD nos três engines: Chromium, Firefox e WebKit.
+- Portanto, a falha anterior do Playwright na linha integrada não se reproduziu nessa nova tentativa. O histórico do workflow continua registrando a tentativa anterior com falha; esta reexecução bem-sucedida deve ser lida como evidência adicional, não como apagamento do histórico.
+- A execução bem-sucedida não identifica a causa da falha intermitente nem prova estabilidade sob todas as condições. Não houve alteração de código, migration ou banco para obter esse resultado.
+
+**Estado atualizado:** na base integrada da PR #49, Foundation pós-merge 14/14 e Playwright E2E com reexecução aprovada em Chromium/Firefox/WebKit. A PR #50 continua sendo diagnóstico temporário e não é necessária para explicar o resultado desta reexecução. O checklist de homologação operacional da seção 37 permanece pendente; o Bloco 05 permanece parcial.
+
+
+
+## 41. Validação da PR #51 e repetição do Playwright — 12/12/2026
+
+- PR [#51](https://github.com/Alex5762/academia-alunos-crud/pull/51) altera somente esta matriz documental.
+- No commit `a87d309e01d407cff80403573eee6fa0a5747f80`, a CI Foundation concluiu com **14/14 jobs aprovados** (run [#48702200517](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48702200517)).
+- A primeira tentativa do Playwright (run [#48702200568](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48702200568)) falhou no Chromium na asserção que espera `overflow-x: auto|scroll` no contêiner `.attendance-table-wrap`, com a mensagem “histórico não possui rolagem horizontal interna”. A execução parou antes de rodar Firefox e WebKit.
+- O artefato da falha contém uma captura da tela de Frequência após registrar o check-in. A captura não expõe o valor calculado de `overflowX`, nem as dimensões do contêiner, portanto não prova por si só defeito de CSS ou falta de largura na tabela.
+- A inspeção da linha integrada confirmou que `attendance.css` declara `.attendance-table-wrap { overflow-x: auto; }`. Não foi feita alteração de CSS, HTML ou aplicação com base apenas nessa falha.
+- A reexecução isolada do job (job ID `149705767860`, mesma run #48702200568) concluiu com sucesso. O log confirmou Blocos 04/05 e os fluxos gerais nos três navegadores: **Chromium, Firefox e WebKit**.
+- Após a reexecução, a run #48702200568 passou a reportar conclusão **success**. A Foundation permaneceu verde.
+
+**Interpretação:** a asserção de rolagem horizontal falhou uma vez e passou na repetição, assim como o timeout de filtro registrado anteriormente. A causa das falhas intermitentes ainda não está identificada; nenhuma correção funcional foi implementada ou demonstrada. Não classificar o Bloco 04 como defeituoso apenas por esse evento isolado, mas manter a observação em aberto até obter dados diagnósticos em uma nova reprodução.
+
+**Estado:** validações automatizadas da PR #51 concluídas com Foundation 14/14 e Playwright aprovado após reexecução. A PR permanece não mesclada; o checklist operacional da seção 37 permanece pendente e o Bloco 05 continua parcial.
