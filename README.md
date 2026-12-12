@@ -24,6 +24,17 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 
 PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
 
+## Validação automatizada de release — estado integrado em 12/12/2026
+
+A branch `main` inclui o workflow manual/consolidado de release em `.github/workflows/release-validation.yml`. Ele encadeia Foundation e Playwright (Chromium, Firefox e WebKit) e publica um resumo PASS/FAIL. Também é possível executar a Foundation manualmente pela aba Actions.
+
+Evidências pós-merge da PR #53:
+- Foundation: [run #49035599057](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599057) — 14/14 jobs aprovados.
+- Playwright: [run #49035599083](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599083) — três navegadores aprovados.
+- O job financeiro inclui um smoke test de backup/restauração em bancos descartáveis MySQL 8.0 e MariaDB 10.11, comparando dados/estrutura e verificando a cadeia de auditoria após o restore.
+
+**Limite:** esses testes não configuram backup externo, retenção, alertas, restauração em host separado, HTTPS/proxy real nem aceite operacional de banco persistente. Consulte a seção 44 da matriz de rastreabilidade para o plano de fechamento e as pendências externas.
+
 ## Homologação de referência — VM Muse
 
 A VM Muse é o ambiente de referência para a homologação atual do FitControl. **XAMPP no notebook não é requisito.**
