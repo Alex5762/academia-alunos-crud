@@ -512,3 +512,51 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 **Interpretação:** a asserção de rolagem horizontal falhou uma vez e passou na repetição, assim como o timeout de filtro registrado anteriormente. A causa das falhas intermitentes ainda não está identificada; nenhuma correção funcional foi implementada ou demonstrada. Não classificar o Bloco 04 como defeituoso apenas por esse evento isolado, mas manter a observação em aberto até obter dados diagnósticos em uma nova reprodução.
 
 **Estado:** validações automatizadas da PR #51 concluídas com Foundation 14/14 e Playwright aprovado após reexecução. A PR permanece não mesclada; o checklist operacional da seção 37 permanece pendente e o Bloco 05 continua parcial.
+
+
+
+## 42. PR #52 integrada — execução manual da Foundation — 12/12/2026
+
+- PR [#52](https://github.com/Alex5762/academia-alunos-crud/pull/52) integrada por squash no commit `da4ec0d3e9dd452c723d7fd1e80a0098af8493d6`.
+- A alteração adicionou `workflow_dispatch` ao workflow Foundation, preservando os gatilhos automáticos de push e pull request.
+- Execução manual na `main`, evento `workflow_dispatch`: [run #49015847586](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49015847586), concluída com **14/14 jobs aprovados**.
+- A execução validou PHP, segurança, Apache, MySQL 8.0, MariaDB 10.11, migrations, persistência, HTTP e testes financeiros.
+- Os bancos utilizados são serviços efêmeros do GitHub Actions; o resultado não valida banco persistente nem infraestrutura externa.
+
+**Estado:** PR #52 integrada; a Foundation pode ser iniciada manualmente pelo GitHub Actions.
+
+
+## 43. PR #53 integrada — validação consolidada e backup/restore efêmero — 12/12/2026
+
+### Implementação integrada
+
+- PR [#53](https://github.com/Alex5762/academia-alunos-crud/pull/53) integrada por squash no commit `168a6be9ae7b0f864c38e4ac520c9d04247053d1`.
+- `.github/workflows/ci.yml` e `.github/workflows/playwright-e2e.yml` agora podem ser chamados como workflows reutilizáveis.
+- `.github/workflows/release-validation.yml` executa Foundation, depois Playwright (Chromium, Firefox e WebKit), e publica resumo consolidado PASS/FAIL no GitHub Actions. Pode ser iniciada manualmente ou executada no contexto de pull request.
+- `tests/backup-restore-smoke.sh` adiciona um ensaio lógico de backup/restauração exclusivamente em serviço descartável do CI, com guardas de ambiente, schema de restauração isolado, comparação de estrutura/objetos/dados e verificação da cadeia de auditoria SHA-256.
+- O smoke test está integrado ao job financeiro para MySQL 8.0 e MariaDB 10.11. O runner Playwright foi alinhado a Ubuntu 24.04 e sua chave de concorrência foi separada para não colidir entre workflow direto e reutilizável.
+
+### Evidência pré-merge
+
+- Foundation: [run #49022064061](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49022064061), **14/14 jobs aprovados**.
+- Playwright independente: [run #49022064075](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49022064075), aprovado em Chromium, Firefox e WebKit.
+- Release Validation: [run #49022064067](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49022064067), **Overall: PASS**, incluindo Foundation, navegadores e relatório consolidado.
+- Nos jobs financeiros, o backup/restore passou em MySQL 8.0 e MariaDB 10.11; os logs confirmaram equivalência dos dados, estrutura/objetos e integridade da auditoria após a restauração.
+
+### Evidência pós-merge na main
+
+- Foundation pós-merge: [run #49035599057](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599057), **14/14 jobs aprovados**.
+- Playwright pós-merge: [run #49035599083](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599083), aprovado em Chromium, Firefox e WebKit.
+- Os logs pós-merge dos jobs Block 05, em MySQL e MariaDB, confirmaram novamente: `Backup/restore smoke test: OK`, dados equivalentes e auditoria íntegra após restauração.
+- Na validação pós-merge, Foundation e Playwright foram acionados pelos seus gatilhos push independentes. A execução consolidada completa está demonstrada pela run pré-merge #49022064067; não registrar essa run como uma nova execução pós-merge.
+
+### Limites preservados
+
+- O backup criado pelo smoke test é temporário e descartado ao fim do job. Ele comprova que o dump pode ser gerado e restaurado no mesmo serviço descartável, mas **não é backup externo, cópia de produção, política de retenção ou ensaio de disaster recovery**.
+- Não foi configurado destino externo, criptografia com chave gerenciada, retenção, agendamento de backups de produção nem alerta de falha.
+- A restauração em outro host/conta, com isolamento de rede e cutover, continua sem homologação operacional.
+- Backup/restore no CI não substitui backup verificável antes de migrations em banco persistente.
+- O Bloco 05 permanece parcial: gateway/checkout, recorrência, parcelamento automático e estorno/devolução seguem fora do escopo integrado acordado.
+- O checklist operacional da seção 37 continua pendente nos itens que exigem ambiente persistente, infraestrutura real e aceite do responsável.
+
+**Estado:** PR #53 integrada; Foundation, Playwright e validação consolidada pré-merge aprovados. Backup/restore automatizado validado pós-merge em MySQL 8.0 e MariaDB 10.11, somente em bancos descartáveis. A próxima etapa é definir e documentar o processo operacional de backup externo e recuperação, sem presumir provedor, credenciais, RPO, RTO ou retenção.
