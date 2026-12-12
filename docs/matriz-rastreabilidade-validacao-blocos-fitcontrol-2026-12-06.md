@@ -512,3 +512,15 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 **Interpretação:** a asserção de rolagem horizontal falhou uma vez e passou na repetição, assim como o timeout de filtro registrado anteriormente. A causa das falhas intermitentes ainda não está identificada; nenhuma correção funcional foi implementada ou demonstrada. Não classificar o Bloco 04 como defeituoso apenas por esse evento isolado, mas manter a observação em aberto até obter dados diagnósticos em uma nova reprodução.
 
 **Estado:** validações automatizadas da PR #51 concluídas com Foundation 14/14 e Playwright aprovado após reexecução. A PR permanece não mesclada; o checklist operacional da seção 37 permanece pendente e o Bloco 05 continua parcial.
+
+
+
+## 42. Homologação manual via GitHub Actions — 12/12/2026
+
+- Após integrar a PR [#52](https://github.com/Alex5762/academia-alunos-crud/pull/52), foi iniciada manualmente a workflow Foundation pelo evento `workflow_dispatch`, na branch `main`.
+- Execução [#49015847586](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49015847586): conclusão **success**, com **14/14 jobs aprovados**.
+- A execução cobriu PHP quality/unit tests, proteção Apache webroot, Foundation database em MySQL 8.0 e MariaDB 10.11, status de alunos (Bloco 02), migrations e domínio/HTTP (Bloco 03), integração HTTP Foundation e financeiro (Bloco 05) nos bancos previstos.
+- A execução manual da Foundation **não dispara nem substitui** o workflow Playwright E2E, que é separado. As evidências de Chromium, Firefox e WebKit continuam sendo as execuções Playwright registradas nas seções anteriores.
+- Os bancos desta execução são serviços efêmeros do GitHub Actions. O resultado valida instalação limpa e testes automatizados; não comprova estado de banco persistente, backup/restauração real, HTTPS/proxy externo ou homologação operacional em VM.
+
+**Estado:** homologação automatizada manual da Foundation aprovada em 14/14. Checklist operacional da seção 37 permanece pendente para os itens que exigem ambiente persistente ou validação externa. Bloco 05 permanece parcial quanto a checkout/gateway e demais itens fora do escopo.
