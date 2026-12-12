@@ -538,6 +538,18 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
         run: bash tests/prepare-finance-test-database.sh
+      - name: Verify isolated database backup and restore
+        env:
+          GITHUB_ACTIONS: "true"
+          FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE: "1"
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: academia_alunos
+          DB_USER: root
+          DB_PASSWORD: root
+        run: bash tests/backup-restore-smoke.sh
       - name: Validate financial pure-domain rules
         run: |
           php tests/finance-money-format.php
