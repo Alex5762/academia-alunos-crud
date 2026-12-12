@@ -186,7 +186,9 @@ mysql_db -e "CREATE DATABASE \`$RESTORE_DB\` CHARACTER SET $SOURCE_CHARSET COLLA
 RESTORE_CREATED=1
 
 printf 'Restaurando backup no schema isolado...\n'
-gzip -dc "$TMP_DIR/backup.sql.gz" | mysql_db "$RESTORE_DB"
+gzip -dc "$TMP_DIR/backup.sql.gz" \
+  | sed "s/USE \`$DB_NAME\`;/USE \`$RESTORE_DB\`;/g" \
+  | mysql_db "$RESTORE_DB"
 
 printf 'Comparando estrutura, objetos e dados...\n'
 schema_signature "$DB_NAME" > "$TMP_DIR/source-schema.txt"
