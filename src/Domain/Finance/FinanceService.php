@@ -14,6 +14,7 @@ use Throwable;
 use UnexpectedValueException;
 
 require_once __DIR__ . '/../../Security/AuditIntegrityChain.php';
+require_once __DIR__ . '/../../Security/TransactionalAuthorizationGuard.php';
 require_once dirname(__DIR__) . '/Enrollment/EnrollmentPeriodCalculator.php';
 
 /** Operações financeiras transacionais; pagamentos são lançamentos históricos. */
@@ -92,6 +93,14 @@ final class FinanceService
 
         $this->beginOwnedTransaction();
         try {
+            // Todas as operações que gravam auditoria adquirem primeiro o lock
+            // global de autorização, evitando inversão com matrícula/cobrança.
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission(
+                $this->pdo,
+                $actorUserId,
+                'finance.register_payment'
+            );
+
             $lock = $this->pdo->prepare(
                 'SELECT c.id, c.valor_total, c.cancelada_em_utc, m.cancelada_em AS matricula_cancelada_em
                  FROM cobrancas c
@@ -224,6 +233,13 @@ final class FinanceService
 
         $this->beginOwnedTransaction();
         try {
+            // Mantém a mesma ordem global: autorização antes de cobrança/matrícula.
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission(
+                $this->pdo,
+                $actorUserId,
+                'finance.cancel_charge'
+            );
+
             $lock = $this->pdo->prepare(
                 'SELECT c.id, c.cancelada_em_utc, m.cancelada_em AS matricula_cancelada_em
                  FROM cobrancas c
