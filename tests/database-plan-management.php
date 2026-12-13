@@ -106,8 +106,8 @@ try {
     );
 
     $user = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo)
-         VALUES (:name, :email, :password_hash, 1)'
+        'INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:name, :email, :password_hash, 1, 'GESTOR', 0)'
     );
     $user->execute([
         'name' => 'Funcionário teste de planos',
@@ -225,13 +225,13 @@ try {
     // Auditoria inválida após INSERT deve desfazer a criação do plano.
     $beforeInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
     assertPlanManagementThrows(
-        PDOException::class,
-        fn () => $service->createDraft(4_000_000_000, 'Plano sem auditoria'),
-        'Falha de auditoria deve provocar rollback'
+        DomainException::class,
+        fn () => $service->createDraft(4_000_000_000, 'Plano com ator inexistente'),
+        'Ator inexistente deve ser recusado dentro da transação'
     );
     $afterInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
 
-    assertPlanManagement($afterInvalidActor === $beforeInvalidActor, 'Falha da auditoria não pode deixar plano parcial.');
+    assertPlanManagement($afterInvalidActor === $beforeInvalidActor, 'Ator inexistente não pode deixar plano parcial.');
 
     // Validação de preço e pareamento da duração também ocorre antes de gravar.
     assertPlanManagementThrows(
@@ -263,7 +263,7 @@ try {
     );
 
     // A conta de fixture não deve permanecer com perfil alterado fora do cenário.
-    $restoreActor = $pdo->prepare("UPDATE usuarios SET perfil = 'ADMINISTRADOR' WHERE id = :id");
+    $restoreActor = $pdo->prepare("UPDATE usuarios SET perfil = 'GESTOR' WHERE id = :id");
     $restoreActor->execute(['id' => $actorId]);
 
     $auditCounts = $pdo->query(
