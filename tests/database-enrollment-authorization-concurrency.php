@@ -80,7 +80,7 @@ $pdo = enrollmentAuthorizationConnection();
 $actorEmail = 'fitcontrol-enrollment-auth-' . bin2hex(random_bytes(6)) . '@example.invalid';
 $prefix = 'fitcontrol_enrollment_auth_' . bin2hex(random_bytes(4));
 $probeTable = $prefix . '_probe';
-$actorId = null;
+$actorIds = [];
 
 try {
     $pdo->exec("CREATE TABLE {$probeTable} (
@@ -88,19 +88,17 @@ try {
         operation VARCHAR(64) NOT NULL
     ) ENGINE=InnoDB");
 
-    $user = $pdo->prepare(
-        "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
-         VALUES ('Ator corrida matrícula', :email, :password_hash, 1, 'GESTOR', 0)"
-    );
-    $user->execute([
-        'email' => $actorEmail,
-        'password_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
-    ]);
-    $actorId = (int) $pdo->lastInsertId();
-
     foreach (['enrollments.create', 'enrollments.cancel'] as $permission) {
-        $pdo->prepare('UPDATE usuarios SET ativo = 1, deve_trocar_senha = 0, perfil = \'GESTOR\' WHERE id = :id')
-            ->execute(['id' => $actorId]);
+        $user = $pdo->prepare(
+            "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+             VALUES ('Ator corrida matrícula', :email, :password_hash, 1, 'GESTOR', 0)"
+        );
+        $user->execute([
+            'email' => str_replace('@', '-' . str_replace('.', '_', $permission) . '@', $actorEmail),
+            'password_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+        ]);
+        $actorId = (int) $pdo->lastInsertId();
+        $actorIds[] = $actorId;
 
         $readyFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $prefix . '_' . str_replace('.', '_', $permission) . '.ready';
         @unlink($readyFile);
@@ -140,8 +138,26 @@ try {
                     $waiting = true;
                     break;
                 }
+                $workerStatus = proc_get_status($process);
+                if (!$workerStatus['running']) {
+                    $stdoutEarly = stream_get_contents($pipes[1]);
+                    $stderrEarly = stream_get_contents($pipes[2]);
+                    throw new RuntimeException(
+                        'Worker encerrou antes do LOCK WAIT (exit=' . $workerStatus['exitcode']
+                        . '); stdout=' . trim((string) $stdoutEarly)
+                        . '; stderr=' . trim((string) $stderrEarly)
+                    );
+                }
                 if (hrtime(true) >= $lockDeadline) {
-                    throw new RuntimeException('Worker não entrou em LOCK WAIT pelo lock de autorização.');
+                    $processList = $pdo->query(
+                        'SELECT ID, COMMAND, STATE, INFO FROM information_schema.PROCESSLIST '
+                        . 'WHERE ID = ' . $workerConnectionId
+                    )->fetch();
+                    throw new RuntimeException(
+                        'Worker não entrou em LOCK WAIT pelo lock de autorização; estado='
+                        . ($transaction['trx_state'] ?? 'sem transação InnoDB')
+                        . '; processo=' . json_encode($processList, JSON_UNESCAPED_UNICODE)
+                    );
                 }
                 usleep(10_000);
             } while (true);
@@ -179,8 +195,9 @@ try {
     }
 } finally {
     $pdo->exec("DROP TABLE IF EXISTS {$probeTable}");
-    if ($actorId !== null) {
-        $cleanup = $pdo->prepare('DELETE FROM usuarios WHERE id = :id');
-        $cleanup->execute(['id' => $actorId]);
+    if ($actorIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($actorIds), '?'));
+        $cleanup = $pdo->prepare("DELETE FROM usuarios WHERE id IN ({$placeholders})");
+        $cleanup->execute($actorIds);
     }
 }
