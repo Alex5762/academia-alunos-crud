@@ -346,8 +346,15 @@ try {
     );
     $pdo->prepare('UPDATE usuarios SET deve_trocar_senha = 0 WHERE id = :id')->execute(['id' => $actorId]);
 
-    // ID inexistente em usuarios viola a FK da auditoria depois do UPDATE.
-    // O serviço deve desfazer também a alteração em matriculas.
+    // Força uma falha real na FK da auditoria sem contornar o guard de autorização.
+    // O trigger troca o usuário apenas na tentativa de INSERT, depois do UPDATE da matrícula.
+    $auditFailureTrigger = 'bi_cancel_test_force_audit_fk_failure';
+    $pdo->exec(
+        "CREATE TRIGGER {$auditFailureTrigger}
+         BEFORE INSERT ON auditoria
+         FOR EACH ROW
+         SET NEW.usuario_id = 4000000000"
+    );
     $auditFailureService = new EnrollmentCancellationService(
         $pdo,
         static fn (): DateTimeImmutable => academyDate('2026-01-10 10:00:00')
@@ -358,10 +365,12 @@ try {
         $auditFailureService->cancel(
             $studentIds[4],
             $auditFailureId,
-            4_000_000_000
+            $actorId
         );
     } catch (PDOException) {
         $auditFailed = true;
+    } finally {
+        $pdo->exec("DROP TRIGGER IF EXISTS {$auditFailureTrigger}");
     }
 
     assertCancellation($auditFailed, 'O cenário de auditoria inválida deveria falhar pela FK.');
