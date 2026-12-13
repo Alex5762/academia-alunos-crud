@@ -73,7 +73,7 @@ final class EnrollmentCreationService
         try {
             // O lock global de autorização precede os locks de domínio (aluno/plano).
             // Assim, revogação de conta e operações de matrícula seguem a mesma ordem.
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission(
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission(
                 $this->pdo,
                 $actorUserId,
                 'enrollments.create'
