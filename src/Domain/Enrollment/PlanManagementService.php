@@ -49,7 +49,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $insert = $this->pdo->prepare(
                 "INSERT INTO planos (
                     nome, descricao, duracao_valor, duracao_unidade, valor_atual, situacao
@@ -99,7 +99,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
             $currentSituation = (string) $plan['situacao'];
 
@@ -146,7 +146,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
             $details = [
                 'name' => (string) $plan['nome'],
@@ -186,7 +186,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
 
             if ($plan['situacao'] === 'INATIVO') {
@@ -221,7 +221,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $this->lockPlan($planId);
 
             $linkedEnrollment = $this->pdo->prepare(
