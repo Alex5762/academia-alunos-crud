@@ -43,7 +43,6 @@ function runEnrollmentAuthorizationWorker(int $actorId, string $permission, stri
         throw new RuntimeException('A autorização inicial deveria estar válida.');
     }
 
-    $pdo->beginTransaction();
     try {
         $connectionId = (int) $pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
         file_put_contents($readyFile, (string) $connectionId);
