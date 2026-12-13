@@ -1,16 +1,16 @@
 # Matriz de rastreabilidade e validação dos blocos — FitControl
 
-**Data de referência:** 2026-12-09  
+**Data de atualização:** 2026-12-12  
 **Repositório:** [Alex5762/academia-alunos-crud](https://github.com/Alex5762/academia-alunos-crud)  
-**Base integrada atual (`main`):** `c84fada6873b37c4922499fe0a8ea4c7e98044e3`  
-**Último commit funcional de referência (PR #44):** `3b5c269556655be93586c0867c5c1c201f82b4aa`  
-**Commit integrado mais recente (PR #45, documental):** `c84fada6873b37c4922499fe0a8ea4c7e98044e3`
+**Base integrada atual (`main`):** `002f72bdaaecbba34bb3c3c75154b7713c1b43b6`  
+**Último commit funcional de referência:** permanece anterior às PRs documentais #51–#54; consultar o histórico de PRs funcionais #42–#46.  
+**Último commit integrado (PR #54, documental):** `002f72bdaaecbba34bb3c3c75154b7713c1b43b6`
 
 > Esta matriz considera como implementado no FitControl aquilo que está integrado na `main`. As PRs #21, #22 e #23 foram integradas. Recursos descritos como escopo futuro ou mantidos em PRs não mescladas não são contabilizados como blocos concluídos.
 
 ## 1. Resumo executivo
 
-**Atualização pós-merge da PR #45 (2026-12-09):** a PR #45 integrou somente a reconciliação documental do estado financeiro e o checklist de encerramento operacional, sem alterar código funcional, migrations ou banco. A `main` está no commit `c84fada6873b37c4922499fe0a8ea4c7e98044e3`; a CI Foundation pós-merge [#48248632950](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632950) concluiu com 14/14 jobs aprovados e o Playwright E2E [#48248632986](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632986) foi aprovado em Chromium, Firefox e WebKit. A evidência funcional financeira mais recente permanece a PR #44 (commit `3b5c269556655be93586c0867c5c1c201f82b4aa`), com o Bloco 05 ainda parcial. Gateway/checkout, recorrência, parcelamento automático e estorno/devolução permanecem fora do escopo, e a homologação operacional em banco persistente continua pendente.
+**Estado atual pós-merge da PR #54 (2026-12-12):** a `main` está no commit `002f72bdaaecbba34bb3c3c75154b7713c1b43b6`. A PR #53 integrou a validação consolidada de release e o smoke test isolado de backup/restauração; a PR #54 atualizou README e matriz com as evidências e o plano de encerramento. Na validação pós-merge da base atual, a Foundation [run #49044726499](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726499) concluiu com **14/14 jobs aprovados**, e o Playwright [run #49044726488](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726488) passou em Chromium, Firefox e WebKit. O Bloco 05 tem primeira camada HTTP/interface integrada e testada; gateway/checkout e recursos financeiros avançados permanecem fora do escopo acordado. A homologação operacional em ambiente persistente continua pendente.
 
 | Bloco | Escopo funcional encontrado no código integrado | Evidência automatizada atual | Ponto que ainda impede o aceite final |
 |---|---|---|---|
@@ -131,13 +131,15 @@ A homologação do cookie `Secure`, do `REMOTE_ADDR` e de `TRUSTED_PROXY_IPS` re
 
 ## 6. Escopo integrado parcialmente e módulos ainda não contabilizados como concluídos
 
-**Bloco 05 — Financeiro:** a `main` contém as migrations 010–013 e os componentes de domínio `FinanceService`, `FinancePaymentHistoryQuery`, `FinanceDashboardStatus`, `FinanceMoneyFormatter` e `FinanceReportQuery`. A suíte `tests/database-finance.php` exercita criação de cobrança associada à matrícula, pagamentos parciais, idempotência, concorrência, constraints, imutabilidade append-only, cancelamento de cobrança sem pagamentos, saldos cobráveis/em revisão, relatórios financeiros e auditoria. O job `block-05-finance` executa em MySQL 8.0 e MariaDB 10.11.
+**Bloco 05 — Financeiro (primeira camada integrada; parcial):** a `main` contém migrations 010–013, domínio/persistência, tela `financeiro.php`, endpoints HTTP autenticados e protegidos por RBAC/CSRF para registrar pagamentos e cancelar cobranças elegíveis sem pagamentos, além de histórico e resumo financeiro. A PR #42 integrou a interface/endpoints e a PR #44 ampliou o Playwright para executar os fluxos de pagamento/cancelamento e conferir os resultados nos três navegadores. A CI Foundation atual executa os testes financeiros e o smoke test de backup/restore em schemas descartáveis MySQL 8.0 e MariaDB 10.11.
 
-Isso representa uma **fundação de domínio e persistência**, não um módulo financeiro completo: a raiz da `main` não contém uma tela `financeiro.php` nem endpoints HTTP financeiros integrados/testados. Estorno/devolução e integração com gateway/checkout também permanecem fora do escopo entregue. A PR #1 continua Draft, aberta e sem merge; seu conteúdo não é evidência de que essas telas ou módulos estejam integrados.
+Isso **não** equivale a um módulo financeiro completo: gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo integrado acordado. Não classificar essas funcionalidades como entregues. A homologação operacional em banco persistente também permanece pendente.
 
-**Frequência e check-in não são mais escopo futuro:** o Bloco 04 foi integrado à `main` pela PR #31. Grade fixa de aulas e módulos completos de dashboard/relatórios permanecem fora da linha integrada atual, sujeitos a integração/revisão próprias.
+**Frequência e check-in:** o Bloco 04 está integrado à `main` pela PR #31 e tem cobertura HTTP/E2E automatizada. Grade fixa de aulas e módulos completos adicionais de dashboard/relatórios permanecem fora da linha integrada atual, sujeitos a escopo e revisão próprios.
 
-Planos e matrículas pertencem ao Bloco 03 desta etapa; não classificar planos/matrículas como Bloco 05/Financeiro.
+Planos e matrículas pertencem ao Bloco 03, não ao Bloco 05.
+
+**Nota histórica:** versões anteriores desta seção diziam que a raiz da `main` não continha `financeiro.php` nem endpoints HTTP. Essa afirmação correspondia ao estado anterior à PR #42 e não descreve a base atual; foi substituída por esta descrição para evitar conflito com o README e com o código integrado.
 
 ## 7. Snapshot histórico da validação automatizada antes do merge da PR #21
 
@@ -596,3 +598,32 @@ Este checklist separa evidência automatizada de aceite operacional. Marcar cada
 A implementação e a suíte automatizada de release estão validadas. O projeto **ainda não deve ser declarado operacionalmente implantado/aceito** enquanto os itens externos acima não forem executados ou formalmente dispensados pelo responsável. Não marcar como concluídos backup externo, disaster recovery, HTTPS real ou homologação em banco persistente com base apenas no GitHub Actions.
 
 **Próxima etapa recomendada:** preparar a política operacional de backup e recuperação como decisão documentada, sem escolher provedor, retenção ou metas por suposição; em paralelo, revisar a documentação pública para que o README reflita o estado real integrado.
+
+
+## 45. Auditoria final documental — reconciliação do estado integrado — 12/12/2026
+
+### Base e evidências atuais
+
+- Base auditada: `main` em `002f72bdaaecbba34bb3c3c75154b7713c1b43b6` (PR #54, documental).
+- Nenhuma PR estava aberta no momento da auditoria.
+- Foundation pós-merge da base atual: [run #49044726499](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726499), **14/14 jobs aprovados**, incluindo MySQL 8.0, MariaDB 10.11, migrations, HTTP, financeiro e smoke test de backup/restore isolado.
+- Playwright pós-merge: [run #49044726488](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726488), aprovado em **Chromium, Firefox e WebKit**.
+- A validação consolidada da PR #53 pré-merge teve resultado Overall PASS; na base pós-merge, Foundation e Playwright foram conferidos por seus eventos push independentes. Não registrar o resultado pré-merge como uma nova execução consolidada pós-merge.
+
+### Reconciliações feitas nesta atualização
+
+- Atualizados cabeçalho e resumo executivo para refletir a base atual e as evidências pós-merge recentes.
+- Corrigida a seção 6: a primeira camada financeira HTTP/interface está integrada desde a PR #42 e tem cobertura Playwright ampliada pela PR #44. O texto antigo que negava a existência de tela/endpoints foi preservado apenas como nota histórica.
+- Preservadas as seções históricas de PRs e falhas/reexecuções anteriores, sem apagar resultados passados nem apresentá-los como estado atual.
+- Nenhum código de aplicação, migration, schema ou comportamento funcional foi alterado por esta auditoria.
+
+### Próximos critérios de encerramento
+
+- Definir ambiente-alvo e responsável pelo aceite.
+- Confirmar backup externo e procedimento de restauração em ambiente separado, com retenção, controle de acesso e metas RPO/RTO acordadas.
+- Inspecionar banco persistente autorizado, estado das migrations, engine, contas/perfis e dados legados antes de qualquer alteração.
+- Validar HTTPS/proxy real e cookie Secure na infraestrutura-alvo.
+- Executar smoke tests e inspeção visual dos cinco blocos no ambiente-alvo, registrando evidências e limitações aceitas.
+- Registrar aceite formal ou dispensa explícita dos itens operacionais não aplicáveis.
+
+**Conclusão:** a implementação integrada e a validação automatizada de release estão aprovadas na base auditada. O projeto ainda não deve ser declarado operacionalmente implantado/aceito enquanto as verificações externas aplicáveis não forem executadas ou formalmente dispensadas. O Bloco 05 permanece parcial por escopo acordado, não por falha da suíte automatizada.
