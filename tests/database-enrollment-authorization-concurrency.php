@@ -77,7 +77,9 @@ function runEnrollmentAuthorizationWorker(int $actorId, string $permission, stri
                     . $exception->getMessage() . "\n");
                 exit(2);
             }
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             fwrite(STDOUT, "DENIED_BY_SERVICE_GUARD\n");
         }
     } catch (Throwable $exception) {
