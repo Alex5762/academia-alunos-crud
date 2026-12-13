@@ -4,6 +4,11 @@ declare(strict_types=1);
 use FitControl\Security\TransactionalAuthorizationGuard;
 
 require_once dirname(__DIR__) . '/src/Security/TransactionalAuthorizationGuard.php';
+require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentPeriodCalculator.php';
+require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentInterval.php';
+require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentStatus.php';
+require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentCreationService.php';
+require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentCancellationService.php';
 
 function enrollmentAuthorizationConnection(): PDO
 {
@@ -43,14 +48,38 @@ function runEnrollmentAuthorizationWorker(int $actorId, string $permission, stri
         $connectionId = (int) $pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
         file_put_contents($readyFile, (string) $connectionId);
         try {
-            TransactionalAuthorizationGuard::assertPermission($pdo, $actorId, $permission);
-            $insert = $pdo->prepare("INSERT INTO {$probeTable} (operation) VALUES (:operation)");
-            $insert->execute(['operation' => $permission]);
-            $pdo->commit();
-            fwrite(STDOUT, "AUTHORIZED\n");
-        } catch (DomainException) {
+            $timezone = new DateTimeZone(EnrollmentPeriodCalculator::ACADEMY_TIMEZONE);
+            if ($permission === 'enrollments.create') {
+                $service = new FitControl\Domain\Enrollment\EnrollmentCreationService(
+                    $pdo,
+                    static fn (): DateTimeImmutable => new DateTimeImmutable('2099-01-01 08:00:00', $timezone)
+                );
+                $service->create(
+                    2147483000,
+                    2147483000,
+                    $actorId,
+                    new DateTimeImmutable('2099-01-02 09:00:00', $timezone)
+                );
+            } else {
+                $service = new FitControl\Domain\Enrollment\EnrollmentCancellationService(
+                    $pdo,
+                    static fn (): DateTimeImmutable => new DateTimeImmutable('2099-01-01 08:00:00', $timezone)
+                );
+                $service->cancel(2147483000, 2147483000, $actorId, 'Teste de revogação concorrente');
+            }
+
+            // Se o serviço retornar, a operação foi autorizada e isso é uma falha do teste.
+            fwrite(STDOUT, "UNEXPECTED_AUTHORIZED\n");
+            exit(2);
+        } catch (DomainException $exception) {
+            if ($exception->getMessage() !== 'Sua autorização para esta operação não está mais válida.') {
+                $pdo->rollBack();
+                fwrite(STDERR, "A operação chegou à regra de domínio sem ser barrada pelo guard: "
+                    . $exception->getMessage() . "\n");
+                exit(2);
+            }
             $pdo->rollBack();
-            fwrite(STDOUT, "DENIED\n");
+            fwrite(STDOUT, "DENIED_BY_SERVICE_GUARD\n");
         }
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -185,7 +214,7 @@ try {
             $process = null;
 
             assertEnrollmentAuthorization($exitCode === 0, 'Worker falhou: ' . trim($stderr));
-            assertEnrollmentAuthorization(trim($stdout) === 'DENIED', 'A operação com autorização revogada deveria ser negada.');
+            assertEnrollmentAuthorization(trim($stdout) === 'DENIED_BY_SERVICE_GUARD', 'A operação com autorização revogada deveria ser negada.');
             assertEnrollmentAuthorization(
                 (int) $pdo->query("SELECT COUNT(*) FROM {$probeTable} WHERE operation = " . $pdo->quote($permission))->fetchColumn() === 0,
                 'A operação revogada não pode deixar gravação parcial.'
