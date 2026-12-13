@@ -111,6 +111,35 @@ try {
         usleep(10_000);
     }
 
+    // Não basta o worker ter chegado ao ponto anterior à chamada: esperamos
+    // até o InnoDB confirmar que a transação dele está efetivamente em LOCK WAIT
+    // pelo conjunto de usuários mantido pela transação principal.
+    $lockDeadline = hrtime(true) + 15_000_000_000;
+    $workerWaitingForAuthorizationLock = false;
+    do {
+        $waiting = (int) $pdo->query(
+            "SELECT COUNT(*)
+             FROM information_schema.innodb_trx
+             WHERE trx_state = 'LOCK WAIT'
+               AND trx_mysql_thread_id <> CONNECTION_ID()"
+        )->fetchColumn();
+
+        if ($waiting > 0) {
+            $workerWaitingForAuthorizationLock = true;
+            break;
+        }
+
+        if (hrtime(true) >= $lockDeadline) {
+            throw new RuntimeException('O worker não entrou em LOCK WAIT no guard de autorização.');
+        }
+        usleep(10_000);
+    } while (true);
+
+    assertPlanAuthorization(
+        $workerWaitingForAuthorizationLock,
+        'A corrida precisa comprovar espera real pelo lock transacional.'
+    );
+
     $revoke = $pdo->prepare("UPDATE usuarios SET perfil = 'OPERADOR' WHERE id = :id");
     $revoke->execute(['id' => $actorId]);
     assertPlanAuthorization($revoke->rowCount() === 1, 'A revogação deveria alterar o perfil do ator.');
