@@ -641,7 +641,7 @@ A implementação e a suíte automatizada de release estão validadas. O projeto
 ### Evidência automatizada pós-merge
 
 - Foundation push na `main`: [run #49152889802](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889802), **14/14 jobs aprovados**, incluindo MySQL 8.0 e MariaDB 10.11.
-- Playwright push na `main`: [run #49152889841](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841). A primeira tentativa falhou no Chromium ao verificar `overflow-x` do histórico de check-ins. O job foi reexecutado sem alteração de código e concluiu com sucesso: [job #151207746097](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841).
+- Playwright push na `main`: [run #49152889841](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841). A primeira tentativa falhou no Chromium ao verificar `overflow-x` do histórico de check-ins. O job foi reexecutado sem alteração de código e concluiu com sucesso: [job #151207746097](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841/job/151207746097).
 - A execução bem-sucedida percorreu Chromium, Firefox e WebKit. A falha inicial foi preservada como ocorrência intermitente; não foi tratada como aprovação na primeira tentativa.
 - Na PR, antes do merge, a suíte de Foundation, Playwright e Release Validation havia passado; a revisão de SonarCloud reportou Quality Gate aprovado e zero novas issues.
 
