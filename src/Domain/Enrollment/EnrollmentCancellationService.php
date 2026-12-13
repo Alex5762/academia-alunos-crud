@@ -86,7 +86,7 @@ final class EnrollmentCancellationService
         try {
             // O lock global de autorização precede os locks de domínio (aluno/matrícula).
             // A ordem é a mesma adotada pelo serviço de criação e pela administração de contas.
-            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission(
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission(
                 $this->pdo,
                 $actorUserId,
                 'enrollments.cancel'
