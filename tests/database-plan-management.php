@@ -222,7 +222,7 @@ try {
         'Exclusão deve registrar auditoria antes do COMMIT.'
     );
 
-    // Auditoria inválida após INSERT deve desfazer a criação do plano.
+    // Ator inexistente deve ser recusado antes de qualquer gravação.
     $beforeInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
     assertPlanManagementThrows(
         DomainException::class,
