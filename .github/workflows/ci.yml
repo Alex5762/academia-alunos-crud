@@ -381,6 +381,7 @@ jobs:
           php tests/database-plan-lock-concurrency.php
           php tests/database-enrollment-creation.php
           php tests/database-enrollment-cancellation.php
+          php tests/database-enrollment-authorization-concurrency.php
           php tests/database-enrollment-concurrency.php
       - name: Test legacy review, rectification and concurrency
         env:
