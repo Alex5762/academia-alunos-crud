@@ -38,9 +38,10 @@ function runPlanAuthorizationWorker(int $actorId, string $readyFile): never
         throw new RuntimeException('A autorização inicial deveria estar válida.');
     }
 
-    // A pré-autorização já foi observada. O serviço tentará obter o lock
-    // global, que o processo principal mantém enquanto revoga a permissão.
-    file_put_contents($readyFile, 'ready');
+    // Identifica a conexão para que o processo principal observe exatamente
+    // esta transação, e não qualquer LOCK WAIT existente no banco.
+    $connectionId = (int) $pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
+    file_put_contents($readyFile, (string) $connectionId);
     $service = new PlanManagementService($pdo);
     try {
         $service->createDraft($actorId, 'Plano após revogação concorrente');
@@ -110,27 +111,48 @@ try {
         if (hrtime(true) >= $deadline) throw new RuntimeException('Worker não confirmou pré-autorização.');
         usleep(10_000);
     }
+    $workerConnectionId = filter_var(trim((string) file_get_contents($readyFile)), FILTER_VALIDATE_INT);
+    assertPlanAuthorization(
+        $workerConnectionId !== false && $workerConnectionId > 0,
+        'Worker não informou um CONNECTION_ID válido.'
+    );
 
-    // Não basta o worker ter chegado ao ponto anterior à chamada: esperamos
-    // até o InnoDB confirmar que a transação dele está efetivamente em LOCK WAIT
-    // pelo conjunto de usuários mantido pela transação principal.
+    // Observa a conexão exata do worker. Isso evita considerar como prova
+    // uma espera de lock não relacionada em outro teste/conexão.
+    $workerTransaction = $pdo->prepare(
+        'SELECT trx_state, trx_started, trx_wait_started, trx_mysql_thread_id
+         FROM information_schema.innodb_trx
+         WHERE trx_mysql_thread_id = :worker_id'
+    );
     $lockDeadline = hrtime(true) + 15_000_000_000;
     $workerWaitingForAuthorizationLock = false;
     do {
-        $waiting = (int) $pdo->query(
-            "SELECT COUNT(*)
-             FROM information_schema.innodb_trx
-             WHERE trx_state = 'LOCK WAIT'
-               AND trx_mysql_thread_id <> CONNECTION_ID()"
-        )->fetchColumn();
+        $workerTransaction->execute(['worker_id' => $workerConnectionId]);
+        $transaction = $workerTransaction->fetch();
 
-        if ($waiting > 0) {
+        if ($transaction && $transaction['trx_state'] === 'LOCK WAIT') {
             $workerWaitingForAuthorizationLock = true;
             break;
         }
 
         if (hrtime(true) >= $lockDeadline) {
-            throw new RuntimeException('O worker não entrou em LOCK WAIT no guard de autorização.');
+            $processList = $pdo->query('SHOW FULL PROCESSLIST')->fetchAll();
+            $workerProcess = null;
+            foreach ($processList as $entry) {
+                if ((int) $entry['Id'] === (int) $workerConnectionId) {
+                    $workerProcess = $entry;
+                    break;
+                }
+            }
+            $diagnostic = [
+                'connection_id' => (int) $workerConnectionId,
+                'innodb_transaction' => $transaction ?: null,
+                'processlist' => $workerProcess,
+            ];
+            throw new RuntimeException(
+                'Worker não entrou em LOCK WAIT na conexão identificada: ' .
+                json_encode($diagnostic, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            );
         }
         usleep(10_000);
     } while (true);
