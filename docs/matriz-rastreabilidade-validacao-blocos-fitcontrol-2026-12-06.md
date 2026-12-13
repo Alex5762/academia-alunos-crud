@@ -627,3 +627,30 @@ A implementação e a suíte automatizada de release estão validadas. O projeto
 - Registrar aceite formal ou dispensa explícita dos itens operacionais não aplicáveis.
 
 **Conclusão:** a implementação integrada e a validação automatizada de release estão aprovadas na base auditada. O projeto ainda não deve ser declarado operacionalmente implantado/aceito enquanto as verificações externas aplicáveis não forem executadas ou formalmente dispensadas. O Bloco 05 permanece parcial por escopo acordado, não por falha da suíte automatizada.
+
+
+## 46. PR #57 integrada — autorização transacional e validação pós-merge — 13/12/2026
+
+### Integração
+
+- PR [#57](https://github.com/Alex5762/academia-alunos-crud/pull/57) integrada por squash na `main`.
+- Commit integrado: `0c67cc2ffd4e68534f6e4e56adb03f954921100f`.
+- As operações de criação/cancelamento de matrícula e registro/cancelamento financeiro revalidam a autorização dentro da transação, antes dos locks dos registros de domínio.
+- Os testes de revogação concorrente executam os serviços reais `EnrollmentCreationService` e `EnrollmentCancellationService`, observam `LOCK WAIT`, revogam o ator e confirmam negação pelo guard sem gravação parcial.
+
+### Evidência automatizada pós-merge
+
+- Foundation push na `main`: [run #49152889802](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889802), **14/14 jobs aprovados**, incluindo MySQL 8.0 e MariaDB 10.11.
+- Playwright push na `main`: [run #49152889841](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841). A primeira tentativa falhou no Chromium ao verificar `overflow-x` do histórico de check-ins. O job foi reexecutado sem alteração de código e concluiu com sucesso: [job #151207746097](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49152889841).
+- A execução bem-sucedida percorreu Chromium, Firefox e WebKit. A falha inicial foi preservada como ocorrência intermitente; não foi tratada como aprovação na primeira tentativa.
+- Na PR, antes do merge, a suíte de Foundation, Playwright e Release Validation havia passado; a revisão de SonarCloud reportou Quality Gate aprovado e zero novas issues.
+
+### Estado reconciliado
+
+- A autorização transacional da PR #57 está integrada e validada em CI.
+- A falha inicial pós-merge do Playwright não se reproduziu na reexecução; não houve alteração de CSS ou do teste para mascarar o resultado.
+- CI/Playwright usam ambientes efêmeros e não substituem homologação em banco persistente, HTTPS/proxy real ou aceite operacional.
+- A VM Muse foi resetada em sessão posterior: PHP, MariaDB, Apache, datadir e banco descartável não podem ser presumidos disponíveis. A evidência de 06/12 permanece histórica; antes de nova homologação, executar o preflight do runbook e reconstruir o ambiente descartável se necessário.
+- A migration 016 está integrada na `main`, mas não foi aplicada na instalação histórica da VM de 06/12. A retomada operacional deve seguir a sequência e o preflight atuais da `main`; não usar a tabela de estado antiga como instrução para omitir a migration 016.
+
+**Conclusão:** PR #57 integrada; Foundation pós-merge 14/14 e Playwright pós-merge aprovado após uma reexecução sem mudança de código. O aceite operacional geral permanece pendente conforme a seção 44.
