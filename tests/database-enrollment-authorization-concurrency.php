@@ -76,6 +76,14 @@ if (($argv[1] ?? '') === '--worker') {
     }
 }
 
+$permissions = ['enrollments.create', 'enrollments.cancel'];
+if (isset($argv[1])) {
+    if (!in_array($argv[1], $permissions, true)) {
+        throw new InvalidArgumentException('Permissão de matrícula desconhecida.');
+    }
+    $permissions = [$argv[1]];
+}
+
 $pdo = enrollmentAuthorizationConnection();
 $actorEmail = 'fitcontrol-enrollment-auth-' . bin2hex(random_bytes(6)) . '@example.invalid';
 $prefix = 'fitcontrol_enrollment_auth_' . bin2hex(random_bytes(4));
@@ -88,7 +96,7 @@ try {
         operation VARCHAR(64) NOT NULL
     ) ENGINE=InnoDB");
 
-    foreach (['enrollments.create', 'enrollments.cancel'] as $permission) {
+    foreach ($permissions as $permission) {
         $user = $pdo->prepare(
             "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
              VALUES ('Ator corrida matrícula', :email, :password_hash, 1, 'GESTOR', 0)"
