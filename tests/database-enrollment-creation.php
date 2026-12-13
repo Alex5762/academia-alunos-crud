@@ -465,26 +465,50 @@ try {
         'Início passado deve ser rejeitado'
     );
 
-    // Falha ao inserir a cobrança (funcionário inexistente) precisa reverter a matrícula recém-criada.
+    // Injeta uma falha real na FK da cobrança depois de a autorização ser validada.
+    // O trigger altera apenas o ator da cobrança para um ID inexistente, permitindo
+    // provar o rollback sem usar um ator inválido que o guard deve rejeitar antes.
     $countBeforeFailure = (int) $pdo->query(
         'SELECT COUNT(*) FROM matriculas WHERE aluno_id = ' . $studentIds[8]
     )->fetchColumn();
-    assertCreationRejected(
-        fn () => $service->create(
-            $studentIds[8],
-            $planIds[2],
-            4_000_000_000,
-            creationLocalDate('2026-04-10 09:00:00')
-        ),
-        'Falha na FK da cobrança deve provocar rollback integral',
-        PDOException::class
+    $chargesBeforeFailure = (int) $pdo->query(
+        'SELECT COUNT(*) FROM cobrancas'
+    )->fetchColumn();
+    $failureTrigger = 'bi_create_test_force_charge_fk_failure';
+    $pdo->exec(
+        "CREATE TRIGGER {$failureTrigger}
+         BEFORE INSERT ON cobrancas
+         FOR EACH ROW
+         SET NEW.criado_por = 4000000000"
     );
+
+    try {
+        assertCreationRejected(
+            fn () => $service->create(
+                $studentIds[8],
+                $planIds[2],
+                $actorId,
+                creationLocalDate('2026-04-10 09:00:00')
+            ),
+            'Falha na FK da cobrança deve provocar rollback integral',
+            PDOException::class
+        );
+    } finally {
+        $pdo->exec("DROP TRIGGER IF EXISTS {$failureTrigger}");
+    }
 
     $countAfterFailure = (int) $pdo->query(
         'SELECT COUNT(*) FROM matriculas WHERE aluno_id = ' . $studentIds[8]
     )->fetchColumn();
+    $chargesAfterFailure = (int) $pdo->query(
+        'SELECT COUNT(*) FROM cobrancas'
+    )->fetchColumn();
 
-    assertCreation($countAfterFailure === $countBeforeFailure, 'Rollback precisa desfazer a nova matrícula.');
+    assertCreation(
+        $countAfterFailure === $countBeforeFailure
+            && $chargesAfterFailure === $chargesBeforeFailure,
+        'Rollback precisa desfazer matrícula e cobrança da operação que falhou.'
+    );
     printf(
         "Criação transacional de matrícula: OK; snapshot, vigência, auditoria e rollback validados.\n"
     );
