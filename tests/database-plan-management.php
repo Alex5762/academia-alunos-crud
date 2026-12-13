@@ -106,8 +106,8 @@ try {
     );
 
     $user = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
-         VALUES (:name, :email, :password_hash, 1, 'GESTOR', 0)'
+        "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:name, :email, :password_hash, 1, 'GESTOR', 0)"
     );
     $user->execute([
         'name' => 'Funcionário teste de planos',
