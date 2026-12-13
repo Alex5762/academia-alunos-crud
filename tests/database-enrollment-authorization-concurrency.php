@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use FitControl\Security\TransactionalAuthorizationGuard;
+use FitControl\Domain\Enrollment\EnrollmentPeriodCalculator;
 
 require_once dirname(__DIR__) . '/src/Security/TransactionalAuthorizationGuard.php';
 require_once dirname(__DIR__) . '/src/Domain/Enrollment/EnrollmentPeriodCalculator.php';
