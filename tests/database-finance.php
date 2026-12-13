@@ -631,8 +631,8 @@ $chargeIds = [];
 
 try {
     $createUser = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo)
-         VALUES (:nome, :email, :senha_hash, 1)'
+        "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:nome, :email, :senha_hash, 1, 'GESTOR', 0)"
     );
     $createUser->execute([
         'nome' => 'Teste financeiro FitControl',
