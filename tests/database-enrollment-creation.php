@@ -177,8 +177,8 @@ try {
     );
 
     $createUser = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo)
-         VALUES (:nome, :email, :senha_hash, 1)'
+        INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:nome, :email, :senha_hash, 1, 'GESTOR', 0)'
     );
     $createUser->execute([
         'nome' => 'Teste de criação de matrícula',
@@ -387,6 +387,25 @@ try {
     assertCreationRejected(
         fn () => $service->create($studentIds[3], $planIds[0], $actorId, creationLocalDate('2026-03-10 00:00:00')),
         'Legado confirmado sem intervalo registrado deve bloquear nova contratação'
+    );
+
+    // Conta inativa ou com troca obrigatória de senha não pode criar matrícula,
+    // mesmo que a requisição tenha chegado à camada de domínio.
+    $matriculasBeforeInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM matriculas')->fetchColumn();
+    $pdo->prepare('UPDATE usuarios SET ativo = 0 WHERE id = :id')->execute(['id' => $actorId]);
+    assertCreationRejected(
+        fn () => $service->create($studentIds[4], $planIds[2], $actorId, creationLocalDate('2026-01-10 15:00:00')),
+        'Conta inativa não pode criar matrícula'
+    );
+    $pdo->prepare('UPDATE usuarios SET ativo = 1, deve_trocar_senha = 1 WHERE id = :id')->execute(['id' => $actorId]);
+    assertCreationRejected(
+        fn () => $service->create($studentIds[4], $planIds[2], $actorId, creationLocalDate('2026-01-10 15:00:00')),
+        'Conta com troca obrigatória de senha não pode criar matrícula'
+    );
+    $pdo->prepare('UPDATE usuarios SET deve_trocar_senha = 0 WHERE id = :id')->execute(['id' => $actorId]);
+    assertCreation(
+        (int) $pdo->query('SELECT COUNT(*) FROM matriculas')->fetchColumn() === $matriculasBeforeInvalidActor,
+        'Negação de autorização não pode deixar matrícula parcial.'
     );
 
     // LEGADO_SEM_VIGENCIA libera a contratação.
