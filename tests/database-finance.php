@@ -207,6 +207,10 @@ function runFinanceCancellationPaymentRace(
     $pdo->beginTransaction();
 
     try {
+        // Preserva a ordem global de locks adotada pelo guard transacional:
+        // contas primeiro, depois os registros de domínio da corrida.
+        $pdo->query('SELECT id FROM usuarios ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
+
         $lock = $pdo->prepare('SELECT id FROM matriculas WHERE id = :id FOR UPDATE');
         $lock->execute(['id' => $enrollmentId]);
         assertFinance(
