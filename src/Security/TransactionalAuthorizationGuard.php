@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace FitControl\\Security;
+namespace FitControl\Security;
 
 use DomainException;
 use LogicException;
