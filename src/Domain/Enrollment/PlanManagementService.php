@@ -12,6 +12,7 @@ use Throwable;
 use UnexpectedValueException;
 
 require_once __DIR__ . '/../../Security/AuditIntegrityChain.php';
+require_once __DIR__ . '/../../Security/TransactionalAuthorizationGuard.php';
 
 /**
  * Gerencia o catálogo de planos sem alterar snapshots de matrículas existentes.
@@ -48,6 +49,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
+            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $insert = $this->pdo->prepare(
                 "INSERT INTO planos (
                     nome, descricao, duracao_valor, duracao_unidade, valor_atual, situacao
@@ -97,6 +99,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
+            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
             $currentSituation = (string) $plan['situacao'];
 
@@ -143,6 +146,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
+            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
             $details = [
                 'name' => (string) $plan['nome'],
@@ -182,6 +186,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
+            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $plan = $this->lockPlan($planId);
 
             if ($plan['situacao'] === 'INATIVO') {
@@ -216,6 +221,7 @@ final class PlanManagementService
         $this->beginOwnedTransaction();
 
         try {
+            \\FitControl\\Security\\TransactionalAuthorizationGuard::assertPermission($this->pdo, $actorUserId, 'plans.manage');
             $this->lockPlan($planId);
 
             $linkedEnrollment = $this->pdo->prepare(
