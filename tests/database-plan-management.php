@@ -106,8 +106,8 @@ try {
     );
 
     $user = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo)
-         VALUES (:name, :email, :password_hash, 1)'
+        "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:name, :email, :password_hash, 1, 'GESTOR', 0)"
     );
     $user->execute([
         'name' => 'Funcionário teste de planos',
@@ -222,16 +222,52 @@ try {
         'Exclusão deve registrar auditoria antes do COMMIT.'
     );
 
-    // Auditoria inválida após INSERT deve desfazer a criação do plano.
+    // Falha forçada na cadeia de auditoria deve desfazer a gravação do plano.
+    // O trigger é temporário e existe apenas neste banco descartável de teste.
+    $plansBeforeAuditFailure = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    $auditsBeforeAuditFailure = (int) $pdo->query(
+        "SELECT COUNT(*) FROM auditoria
+         WHERE usuario_id = {$actorId} AND entidade = 'planos'"
+    )->fetchColumn();
+    $pdo->exec(
+        "CREATE TRIGGER trg_test_plan_audit_failure
+         BEFORE INSERT ON auditoria_integridade_eventos
+         FOR EACH ROW
+         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Falha de auditoria simulada pelo teste'"
+    );
+    try {
+        assertPlanManagementThrows(
+            PDOException::class,
+            fn () => $service->createDraft($actorId, 'Plano sem auditoria'),
+            'Falha na cadeia de auditoria deve provocar rollback'
+        );
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS trg_test_plan_audit_failure');
+    }
+    $plansAfterAuditFailure = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    $auditsAfterAuditFailure = (int) $pdo->query(
+        "SELECT COUNT(*) FROM auditoria
+         WHERE usuario_id = {$actorId} AND entidade = 'planos'"
+    )->fetchColumn();
+    assertPlanManagement(
+        $plansAfterAuditFailure === $plansBeforeAuditFailure,
+        'Falha da auditoria não pode deixar plano parcial.'
+    );
+    assertPlanManagement(
+        $auditsAfterAuditFailure === $auditsBeforeAuditFailure,
+        'Falha da cadeia não pode deixar evento de auditoria parcial.'
+    );
+
+    // Ator inexistente deve ser recusado antes de qualquer gravação.
     $beforeInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
     assertPlanManagementThrows(
-        PDOException::class,
-        fn () => $service->createDraft(4_000_000_000, 'Plano sem auditoria'),
-        'Falha de auditoria deve provocar rollback'
+        DomainException::class,
+        fn () => $service->createDraft(4_000_000_000, 'Plano com ator inexistente'),
+        'Ator inexistente deve ser recusado dentro da transação'
     );
     $afterInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
 
-    assertPlanManagement($afterInvalidActor === $beforeInvalidActor, 'Falha da auditoria não pode deixar plano parcial.');
+    assertPlanManagement($afterInvalidActor === $beforeInvalidActor, 'Ator inexistente não pode deixar plano parcial.');
 
     // Validação de preço e pareamento da duração também ocorre antes de gravar.
     assertPlanManagementThrows(
@@ -244,6 +280,27 @@ try {
         fn () => $service->createDraft($actorId, 'Plano inválido', null, null, null, '-10.00'),
         'Preço negativo deve ser rejeitado'
     );
+
+    // Revalidação transacional: uma conta cujo perfil perdeu plans.manage
+    // não pode continuar operando com base na autorização HTTP anterior.
+    $revokeActor = $pdo->prepare("UPDATE usuarios SET perfil = 'OPERADOR' WHERE id = :id");
+    $revokeActor->execute(['id' => $actorId]);
+
+    $beforeRevokedWrite = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    assertPlanManagementThrows(
+        DomainException::class,
+        fn () => $service->createDraft($actorId, 'Plano após revogação'),
+        'Ator rebaixado não pode criar plano dentro da transação'
+    );
+    $afterRevokedWrite = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    assertPlanManagement(
+        $afterRevokedWrite === $beforeRevokedWrite,
+        'A revogação de plans.manage deve impedir qualquer gravação parcial.'
+    );
+
+    // A conta de fixture não deve permanecer com perfil alterado fora do cenário.
+    $restoreActor = $pdo->prepare("UPDATE usuarios SET perfil = 'GESTOR' WHERE id = :id");
+    $restoreActor->execute(['id' => $actorId]);
 
     $auditCounts = $pdo->query(
         "SELECT acao, COUNT(*) AS total
