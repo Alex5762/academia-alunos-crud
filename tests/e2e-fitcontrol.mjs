@@ -38,17 +38,43 @@ async function filterStudents(page, search, status) {
   await page.locator("#busca").fill(search);
   await page.locator("#status").selectOption(status);
 
+  const expected = new URLSearchParams({ busca: search, status }).toString();
+  console.log(
+    page.context().browser()?.browserType().name() +
+      ": iniciando filtro " + JSON.stringify({ search, status, url: page.url() }),
+  );
+
   // O filtro é server-side (GET). Aguarda a URL correspondente antes de
   // consultar a tabela, evitando ler o HTML anterior em engines mais lentos.
-  await Promise.all([
-    page.waitForURL((url) =>
-      url.pathname.endsWith("/index.php") &&
-      url.searchParams.get("busca") === search &&
-      url.searchParams.get("status") === status,
-      { waitUntil: "domcontentloaded" },
-    ),
-    page.getByRole("button", { name: "Aplicar filtros" }).click(),
-  ]);
+  try {
+    await Promise.all([
+      page.waitForURL((url) =>
+        url.pathname.endsWith("/index.php") &&
+        url.searchParams.get("busca") === search &&
+        url.searchParams.get("status") === status,
+        { waitUntil: "domcontentloaded", timeout: 10000 },
+      ),
+      page.getByRole("button", { name: "Aplicar filtros" }).click(),
+    ]);
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => {
+      const form = document.querySelector('form[aria-label="Pesquisar e filtrar alunos"]');
+      return {
+        url: location.href,
+        formAction: form?.getAttribute("action") ?? null,
+        formMethod: form?.getAttribute("method") ?? null,
+        search: document.querySelector("#busca")?.value ?? null,
+        status: document.querySelector("#status")?.value ?? null,
+        submitButtons: form?.querySelectorAll('button[type="submit"]').length ?? 0,
+        readyState: document.readyState,
+      };
+    }).catch(() => ({ url: page.url(), evaluationFailed: true }));
+
+    console.error(
+      "Falha ao aplicar filtro " + JSON.stringify({ search, status, expected, diagnostics }),
+    );
+    throw error;
+  }
 
   ensure(
     await page.locator("#busca").inputValue() === search &&
