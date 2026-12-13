@@ -245,6 +245,27 @@ try {
         'Preço negativo deve ser rejeitado'
     );
 
+    // Revalidação transacional: uma conta cujo perfil perdeu plans.manage
+    // não pode continuar operando com base na autorização HTTP anterior.
+    $revokeActor = $pdo->prepare("UPDATE usuarios SET perfil = 'OPERADOR' WHERE id = :id");
+    $revokeActor->execute(['id' => $actorId]);
+
+    $beforeRevokedWrite = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    assertPlanManagementThrows(
+        DomainException::class,
+        fn () => $service->createDraft($actorId, 'Plano após revogação'),
+        'Ator rebaixado não pode criar plano dentro da transação'
+    );
+    $afterRevokedWrite = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    assertPlanManagement(
+        $afterRevokedWrite === $beforeRevokedWrite,
+        'A revogação de plans.manage deve impedir qualquer gravação parcial.'
+    );
+
+    // A conta de fixture não deve permanecer com perfil alterado fora do cenário.
+    $restoreActor = $pdo->prepare("UPDATE usuarios SET perfil = 'ADMINISTRADOR' WHERE id = :id");
+    $restoreActor->execute(['id' => $actorId]);
+
     $auditCounts = $pdo->query(
         "SELECT acao, COUNT(*) AS total
          FROM auditoria
