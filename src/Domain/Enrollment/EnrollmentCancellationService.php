@@ -16,6 +16,7 @@ use Throwable;
 use UnexpectedValueException;
 
 require_once __DIR__ . '/../../Security/AuditIntegrityChain.php';
+require_once __DIR__ . '/../../Security/TransactionalAuthorizationGuard.php';
 
 /**
  * Executa o cancelamento de matrícula em uma única transação.
@@ -83,6 +84,14 @@ final class EnrollmentCancellationService
         $this->pdo->beginTransaction();
 
         try {
+            // O lock global de autorização precede os locks de domínio (aluno/matrícula).
+            // A ordem é a mesma adotada pelo serviço de criação e pela administração de contas.
+            \FitControl\Security\TransactionalAuthorizationGuard::assertPermission(
+                $this->pdo,
+                $actorUserId,
+                'enrollments.cancel'
+            );
+
             // Ordem compartilhada com criação/revisão: aluno primeiro.
             $lockStudent = $this->pdo->prepare(
                 'SELECT id

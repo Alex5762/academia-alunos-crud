@@ -117,8 +117,8 @@ try {
     );
 
     $createUser = $pdo->prepare(
-        'INSERT INTO usuarios (nome, email, senha_hash, ativo)
-         VALUES (:nome, :email, :senha_hash, 1)'
+        "INSERT INTO usuarios (nome, email, senha_hash, ativo, perfil, deve_trocar_senha)
+         VALUES (:nome, :email, :senha_hash, 1, 'GESTOR', 0)"
     );
     $createUser->execute([
         'nome' => 'Teste de cancelamento',
@@ -317,8 +317,44 @@ try {
         'Tentativa de cancelamento repetido não pode gerar auditoria duplicada.'
     );
 
-    // ID inexistente em usuarios viola a FK da auditoria depois do UPDATE.
-    // O serviço deve desfazer também a alteração em matriculas.
+    // A autorização é revalidada dentro da transação, antes de bloquear aluno/matrícula.
+    $pdo->prepare('UPDATE usuarios SET ativo = 0 WHERE id = :id')->execute(['id' => $actorId]);
+    try {
+        $service->cancel($studentIds[4], $auditFailureId, $actorId, 'Conta inativa');
+        throw new RuntimeException('Conta inativa não deveria cancelar matrícula.');
+    } catch (DomainException) {
+        // Resultado esperado: autorização transacional negada.
+    }
+    assertCancellation(
+        $pdo->query('SELECT cancelada_em FROM matriculas WHERE id = ' . $auditFailureId)->fetchColumn() === null,
+        'Conta inativa não pode alterar matrícula.'
+    );
+    assertCancellation(
+        countCancellationAudits($pdo, $actorId, $auditFailureId) === 0,
+        'Negação por conta inativa não pode gerar auditoria.'
+    );
+    $pdo->prepare('UPDATE usuarios SET ativo = 1, deve_trocar_senha = 1 WHERE id = :id')->execute(['id' => $actorId]);
+    try {
+        $service->cancel($studentIds[4], $auditFailureId, $actorId, 'Troca obrigatória');
+        throw new RuntimeException('Conta com troca obrigatória não deveria cancelar matrícula.');
+    } catch (DomainException) {
+        // Resultado esperado.
+    }
+    assertCancellation(
+        $pdo->query('SELECT cancelada_em FROM matriculas WHERE id = ' . $auditFailureId)->fetchColumn() === null,
+        'Troca obrigatória de senha deve impedir cancelamento.'
+    );
+    $pdo->prepare('UPDATE usuarios SET deve_trocar_senha = 0 WHERE id = :id')->execute(['id' => $actorId]);
+
+    // Força uma falha real na FK da auditoria sem contornar o guard de autorização.
+    // O trigger troca o usuário apenas na tentativa de INSERT, depois do UPDATE da matrícula.
+    $auditFailureTrigger = 'bi_cancel_test_force_audit_fk_failure';
+    $pdo->exec(
+        "CREATE TRIGGER {$auditFailureTrigger}
+         BEFORE INSERT ON auditoria
+         FOR EACH ROW
+         SET NEW.usuario_id = 4000000000"
+    );
     $auditFailureService = new EnrollmentCancellationService(
         $pdo,
         static fn (): DateTimeImmutable => academyDate('2026-01-10 10:00:00')
@@ -329,10 +365,12 @@ try {
         $auditFailureService->cancel(
             $studentIds[4],
             $auditFailureId,
-            4_000_000_000
+            $actorId
         );
     } catch (PDOException) {
         $auditFailed = true;
+    } finally {
+        $pdo->exec("DROP TRIGGER IF EXISTS {$auditFailureTrigger}");
     }
 
     assertCancellation($auditFailed, 'O cenário de auditoria inválida deveria falhar pela FK.');
