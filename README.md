@@ -28,9 +28,9 @@ PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
 
 A branch `main` inclui o workflow manual/consolidado de release em `.github/workflows/release-validation.yml`. Ele encadeia Foundation e Playwright (Chromium, Firefox e WebKit) e publica um resumo PASS/FAIL. Também é possível executar a Foundation manualmente pela aba Actions.
 
-Evidências pós-merge da PR #53:
-- Foundation: [run #49035599057](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599057) — 14/14 jobs aprovados.
-- Playwright: [run #49035599083](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49035599083) — três navegadores aprovados.
+Evidências pós-merge da base atual (`002f72bdaaecbba34bb3c3c75154b7713c1b43b6`, PR #54 documental):
+- Foundation: [run #49044726499](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726499) — 14/14 jobs aprovados.
+- Playwright: [run #49044726488](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726488) — Chromium, Firefox e WebKit aprovados.
 - O job financeiro inclui um smoke test de backup/restauração em bancos descartáveis MySQL 8.0 e MariaDB 10.11, comparando dados/estrutura e verificando a cadeia de auditoria após o restore.
 
 **Limite:** esses testes não configuram backup externo, retenção, alertas, restauração em host separado, HTTPS/proxy real nem aceite operacional de banco persistente. Consulte a seção 44 da matriz de rastreabilidade para o plano de fechamento e as pendências externas.
@@ -116,10 +116,9 @@ A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migr
 
 ## Escopo futuro e módulos parciais
 
-Frequência e check-in foram integrados à `main` pela PR #31. O Bloco 05 possui fundação financeira de domínio e persistência e primeira camada de interface/HTTP integrada pela PR #42: tela financeira, registro idempotente de pagamentos e cancelamento de cobranças sem pagamentos, com autenticação, RBAC e CSRF. A PR #44 acrescentou testes Playwright que submetem os formulários de pagamento e cancelamento e conferem o resultado na tela, em Chromium, Firefox e WebKit. Após a integração documental da PR #45, a `main` está no commit `c84fada6873b37c4922499fe0a8ea4c7e98044e3`. A validação pós-merge desse commit concluiu com CI Foundation [#48248632950](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632950) aprovada (14/14 jobs) e Playwright E2E [#48248632986](https://github.com/Alex5762/academia-alunos-crud/actions/runs/48248632986) aprovado em Chromium, Firefox e WebKit. A PR #45 atualizou README e matriz de rastreabilidade e acrescentou o checklist de encerramento operacional; não alterou código funcional, migrations ou banco.
+Frequência e check-in foram integrados à `main` pela PR #31. O Bloco 05 possui a primeira camada financeira integrada: domínio/persistência, tela `financeiro.php`, endpoints HTTP autenticados para registro idempotente de pagamentos e cancelamento de cobranças elegíveis sem pagamentos, com autenticação, RBAC e CSRF. A PR #44 acrescentou testes Playwright que submetem os formulários e conferem os resultados em Chromium, Firefox e WebKit. Na base atual `002f72bdaaecbba34bb3c3c75154b7713c1b43b6`, a Foundation pós-merge [#49044726499](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726499) concluiu com 14/14 jobs aprovados e o Playwright [#49044726488](https://github.com/Alex5762/academia-alunos-crud/actions/runs/49044726488) passou nos três navegadores. A PR #54 atualizou documentação e evidências, sem alterar código funcional.
 
-O módulo financeiro ainda não está completo: gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução permanecem fora do escopo; homologação operacional em banco persistente também está pendente. A PR #1 continua em Draft e não é evidência de código integrado. Grade fixa de aulas e módulos completos de dashboard/relatórios também permanecem fora da linha integrada e dependem de integração/revisão próprias. Planos e matrículas pertencem ao Bloco 03.
-
+O módulo financeiro permanece parcial: gateway/checkout, cobrança recorrente, parcelamento automático e estorno/devolução estão fora do escopo integrado acordado. A homologação operacional em banco persistente também está pendente. Grade fixa de aulas e módulos completos adicionais de dashboard/relatórios permanecem fora da linha integrada e dependem de escopo/revisão próprios. Planos e matrículas pertencem ao Bloco 03.
 
 ### Rate limit e auditoria de autenticação
 
