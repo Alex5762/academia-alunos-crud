@@ -377,6 +377,7 @@ jobs:
           DB_PASSWORD: root
         run: |
           php tests/database-plan-management.php
+          php tests/database-plan-authorization-concurrency.php
           php tests/database-plan-lock-concurrency.php
           php tests/database-enrollment-creation.php
           php tests/database-enrollment-cancellation.php
