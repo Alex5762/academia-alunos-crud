@@ -402,7 +402,7 @@ try {
         fn () => $service->create($studentIds[4], $planIds[2], $actorId, creationLocalDate('2026-01-10 15:00:00')),
         'Conta com troca obrigatória de senha não pode criar matrícula'
     );
-    $pdo->prepare('UPDATE usuarios SET deve_trocar_senha = 0 WHERE id = :id')->execute(['id' => $actorId]);
+    $pdo->prepare('UPDATE usuarios SET ativo = 1, deve_trocar_senha = 0 WHERE id = :id')->execute(['id' => $actorId]);
     assertCreation(
         (int) $pdo->query('SELECT COUNT(*) FROM matriculas')->fetchColumn() === $matriculasBeforeInvalidActor,
         'Negação de autorização não pode deixar matrícula parcial.'
