@@ -222,6 +222,42 @@ try {
         'Exclusão deve registrar auditoria antes do COMMIT.'
     );
 
+    // Falha forçada na cadeia de auditoria deve desfazer a gravação do plano.
+    // O trigger é temporário e existe apenas neste banco descartável de teste.
+    $plansBeforeAuditFailure = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    $auditsBeforeAuditFailure = (int) $pdo->query(
+        "SELECT COUNT(*) FROM auditoria
+         WHERE usuario_id = {$actorId} AND entidade = 'planos'"
+    )->fetchColumn();
+    $pdo->exec(
+        "CREATE TRIGGER trg_test_plan_audit_failure
+         BEFORE INSERT ON auditoria_integridade_eventos
+         FOR EACH ROW
+         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Falha de auditoria simulada pelo teste'"
+    );
+    try {
+        assertPlanManagementThrows(
+            PDOException::class,
+            fn () => $service->createDraft($actorId, 'Plano sem auditoria'),
+            'Falha na cadeia de auditoria deve provocar rollback'
+        );
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS trg_test_plan_audit_failure');
+    }
+    $plansAfterAuditFailure = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
+    $auditsAfterAuditFailure = (int) $pdo->query(
+        "SELECT COUNT(*) FROM auditoria
+         WHERE usuario_id = {$actorId} AND entidade = 'planos'"
+    )->fetchColumn();
+    assertPlanManagement(
+        $plansAfterAuditFailure === $plansBeforeAuditFailure,
+        'Falha da auditoria não pode deixar plano parcial.'
+    );
+    assertPlanManagement(
+        $auditsAfterAuditFailure === $auditsBeforeAuditFailure,
+        'Falha da cadeia não pode deixar evento de auditoria parcial.'
+    );
+
     // Ator inexistente deve ser recusado antes de qualquer gravação.
     $beforeInvalidActor = (int) $pdo->query('SELECT COUNT(*) FROM planos')->fetchColumn();
     assertPlanManagementThrows(
