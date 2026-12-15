@@ -1,0 +1,46 @@
+name: fitcontrol-tests
+
+services:
+  test-database:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: academia_alunos
+      MARIADB_ROOT_PASSWORD: fitcontrol_test_root_only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    tmpfs:
+      - /var/lib/mysql
+    networks:
+      - isolated
+
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      test-database:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DB_HOST: test-database
+      DB_PORT: "3306"
+      DB_NAME: academia_alunos
+      DB_USER: root
+      DB_PASSWORD: fitcontrol_test_root_only
+      MYSQL_PWD: fitcontrol_test_root_only
+      FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE: ${FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE:-0}
+      FITCONTROL_ALLOW_DISPOSABLE_DATABASE: "1"
+      BASE_URL: http://127.0.0.1:8080
+    volumes:
+      - .:/var/www/html:ro
+    entrypoint: ["bash", "scripts/docker-test-runner.sh"]
+    networks:
+      - isolated
+
+networks:
+  isolated:
+    internal: true

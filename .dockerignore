@@ -1,0 +1,14 @@
+.git
+.github
+.devcontainer
+.vscode
+.idea
+node_modules
+vendor
+test-results
+playwright-report
+.env
+.env.*
+!.env.example
+config/database.local.php
+*.log

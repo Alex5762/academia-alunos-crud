@@ -2,13 +2,16 @@
 set -Eeuo pipefail
 
 IMAGE="${APACHE_TEST_IMAGE:-httpd:2.4}"
-CONTAINER_NAME="fitcontrol-webroot-protection"
+CONTAINER_NAME="fitcontrol-webroot-protection-$$-${RANDOM}${RANDOM}"
+CONTAINER_ID=""
 CONTAINER_PORT="${APACHE_TEST_PORT:-18081}"
 BASE_URL="http://127.0.0.1:${CONTAINER_PORT}/fitcontrol"
 TEMP_DIR="$(mktemp -d)"
 
 cleanup() {
-    docker rm --force "$CONTAINER_NAME" >/dev/null 2>&1 || true
+    if [[ -n "$CONTAINER_ID" ]]; then
+        docker rm --force "$CONTAINER_ID" >/dev/null 2>&1 || true
+    fi
     rm -rf "$TEMP_DIR"
 }
 trap cleanup EXIT
@@ -25,20 +28,25 @@ command -v curl >/dev/null 2>&1 || fail "curl é necessário para testar as resp
 echo "Baixando Apache ${IMAGE}..."
 docker pull "$IMAGE"
 
-docker rm --force "$CONTAINER_NAME" >/dev/null 2>&1 || true
-docker run --detach \
+if ! CONTAINER_ID="$(docker create \
     --name "$CONTAINER_NAME" \
     --publish "127.0.0.1:${CONTAINER_PORT}:80" \
     --volume "$PWD:/usr/local/apache2/htdocs/fitcontrol:ro" \
-    "$IMAGE" >/dev/null
+    "$IMAGE")"; then
+    fail "Não foi possível criar o container de teste Apache."
+fi
+
+if ! docker start "$CONTAINER_ID" >/dev/null; then
+    fail "Não foi possível iniciar o Apache; a porta ${CONTAINER_PORT} pode estar ocupada."
+fi
 
 # A imagem oficial do Apache desabilita .htaccess por padrão. Habilitamos
 # AllowOverride no diretório de teste para reproduzir o uso em XAMPP.
-docker cp "$CONTAINER_NAME:/usr/local/apache2/conf/httpd.conf" "$TEMP_DIR/httpd.conf"
+docker cp "$CONTAINER_ID:/usr/local/apache2/conf/httpd.conf" "$TEMP_DIR/httpd.conf"
 sed -i 's/AllowOverride None/AllowOverride All/g' "$TEMP_DIR/httpd.conf"
-docker cp "$TEMP_DIR/httpd.conf" "$CONTAINER_NAME:/usr/local/apache2/conf/httpd.conf"
-docker exec "$CONTAINER_NAME" httpd -t
-docker exec "$CONTAINER_NAME" httpd -k graceful
+docker cp "$TEMP_DIR/httpd.conf" "$CONTAINER_ID:/usr/local/apache2/conf/httpd.conf"
+docker exec "$CONTAINER_ID" httpd -t
+docker exec "$CONTAINER_ID" httpd -k graceful
 
 http_status() {
     curl --path-as-is --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -78,6 +86,12 @@ done
 
 assert_available "style.css" "200"
 assert_blocked "banco.sql"
+assert_blocked "Dockerfile"
+assert_blocked "compose.yaml"
+assert_blocked "compose.test.yaml"
+assert_blocked "docker/mariadb/01-create-app-user.sh"
+assert_blocked ".env"
+assert_blocked ".env.example"
 assert_blocked "database/migrations/001_authentication_audit.sql"
 assert_blocked "scripts/provisionar-usuario.php"
 assert_blocked "tests/password-policy.php"

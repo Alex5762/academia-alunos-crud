@@ -6,7 +6,16 @@ OPERATOR_PASSWORD="SenhaOperadorNova-2026!"
 TMP_DIR="$(mktemp -d)"
 ADMIN_JAR="$TMP_DIR/admin.cookies"
 OPERATOR_JAR="$TMP_DIR/operator.cookies"
-trap 'rm -rf "$TMP_DIR"' EXIT
+SERVER_LOG="$TMP_DIR/php-server.log"
+SERVER_PID=""
+cleanup() {
+  if [[ -n "$SERVER_PID" ]]; then
+    kill "$SERVER_PID" >/dev/null 2>&1 || true
+    wait "$SERVER_PID" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
 fail() { echo "FALHA FINANCEIRO HTTP: $1" >&2; exit 1; }
 db_value() {
   SQL_QUERY="$1" php -r '
@@ -30,6 +39,25 @@ login() {
     --data-urlencode "senha=$password" -o "$TMP_DIR/$prefix-home.html"
   grep -Fq 'Cadastro de alunos' "$TMP_DIR/$prefix-home.html" || fail "Login de $prefix não concluiu."
 }
+php -S 127.0.0.1:8080 -t . >"$SERVER_LOG" 2>&1 &
+SERVER_PID=$!
+SERVER_READY=0
+for attempt in $(seq 1 30); do
+  if ! kill -0 "$SERVER_PID" >/dev/null 2>&1; then
+    cat "$SERVER_LOG" >&2 || true
+    fail "Servidor PHP encerrou antes de ficar pronto."
+  fi
+  if curl -fsS "$BASE_URL/login.php" -o /dev/null; then
+    SERVER_READY=1
+    break
+  fi
+  sleep 1
+done
+[[ "$SERVER_READY" == "1" ]] || {
+  cat "$SERVER_LOG" >&2 || true
+  fail "Servidor PHP não ficou disponível em $BASE_URL; verifique se a porta 8080 está livre."
+}
+
 login "$ADMIN_JAR" "provision-ci@example.test" "$ADMIN_PASSWORD" admin
 PAGE_CODE="$(curl -sS -o "$TMP_DIR/finance.html" -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE_URL/financeiro.php")"
 [[ "$PAGE_CODE" == "200" ]] || fail "Administrador deveria abrir financeiro.php; HTTP $PAGE_CODE."

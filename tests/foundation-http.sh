@@ -10,7 +10,10 @@ SERVER_LOG="$TMP_DIR/php-server.log"
 SERVER_PID=""
 
 cleanup() {
-    if [[ -n "$SERVER_PID" ]]; then kill "$SERVER_PID" >/dev/null 2>&1 || true; fi
+    if [[ -n "$SERVER_PID" ]]; then
+        kill "$SERVER_PID" >/dev/null 2>&1 || true
+        wait "$SERVER_PID" >/dev/null 2>&1 || true
+    fi
     rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
