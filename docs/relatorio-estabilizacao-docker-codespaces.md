@@ -21,6 +21,7 @@ Os 25 arquivos históricos da frente estão staged no índice; os hashes dos arq
 - `Dockerfile`: Git adicionado à lista de pacotes da imagem, para disponibilizá-lo de forma reproduzível após rebuild.
 - `tests/password-policy.php`: fixture Unicode passou a usar grafemas com marca combinante, cuja contagem é estável no PCRE disponível. A política de senha não foi alterada.
 - `tests/database-enrollment-authorization-concurrency.php`: fixture da corrida agora bloqueia somente a linha do ator que será revogado, em vez de bloquear uma varredura de todas as contas. A primeira validação GitHub repetiu timeout nesse caso de cancelamento; a nova fixture ainda precisa de CI verde.
+- `scripts/docker-test-runner.sh`: os casos de autorização `enrollments.create` e `enrollments.cancel` agora rodam em processos PHP separados, no mesmo formato usado pela CI geral. O timeout ainda precisa de confirmação no workflow Docker completo.
 - `README.md`, `docs/guia-docker.md` e `docs/guia-codespaces.md`: requisitos Docker esclarecidos. A administração Compose e scripts dependentes do daemon devem rodar no host que controla o Compose; o terminal Codespaces atual não tem CLI/socket.
 - A configuração de usuário remoto foi mantida sem alteração nesta etapa porque a localização/permissões atuais do Codex CLI não permitem validar com segurança uma troca para UID 1000. O terminal continua root como limitação conhecida.
 

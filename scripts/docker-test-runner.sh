@@ -92,9 +92,11 @@ run_block03() {
   reset_schema
   export DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD
   bash tests/prepare-block-03-test-database.sh
-  for test in tests/database-enrollment-creation.php tests/database-enrollment-cancellation.php tests/database-enrollment-concurrency.php tests/database-legacy-enrollment-rectification.php tests/database-legacy-review-decision.php tests/database-legacy-review-rectification-concurrency.php tests/database-legacy-rectification-decision-concurrency.php tests/database-plan-management.php tests/database-plan-authorization-concurrency.php tests/database-plan-lock-concurrency.php tests/database-enrollment-authorization-concurrency.php; do
+  for test in tests/database-enrollment-creation.php tests/database-enrollment-cancellation.php tests/database-enrollment-concurrency.php tests/database-legacy-enrollment-rectification.php tests/database-legacy-review-decision.php tests/database-legacy-review-rectification-concurrency.php tests/database-legacy-rectification-decision-concurrency.php tests/database-plan-management.php tests/database-plan-authorization-concurrency.php tests/database-plan-lock-concurrency.php; do
     php "$test"
   done
+  php tests/database-enrollment-authorization-concurrency.php enrollments.create
+  php tests/database-enrollment-authorization-concurrency.php enrollments.cancel
 }
 run_attendance() {
   reset_schema
