@@ -194,10 +194,13 @@ try {
                         'SELECT ID, COMMAND, STATE, INFO FROM information_schema.PROCESSLIST '
                         . 'WHERE ID = ' . $workerConnectionId
                     )->fetch();
+                    $innodbStatus = $pdo->query('SHOW ENGINE INNODB STATUS')->fetch(PDO::FETCH_ASSOC);
+                    $innodbStatusText = substr((string) ($innodbStatus['Status'] ?? ''), 0, 12000);
                     throw new RuntimeException(
                         'Worker não entrou em LOCK WAIT pelo lock de autorização; estado='
                         . ($transaction['trx_state'] ?? 'sem transação InnoDB')
                         . '; processo=' . json_encode($processList, JSON_UNESCAPED_UNICODE)
+                        . '; InnoDB=' . $innodbStatusText
                     );
                 }
                 usleep(10_000);
