@@ -36,6 +36,14 @@ docker run --rm \
   "$image" \
   sh -ec 'git --version >/dev/null; git status --short --branch >/dev/null'
 
+docker run --rm \
+  --user 0:0 \
+  --volume "$PWD:/var/www/html:ro" \
+  --workdir /var/www/html \
+  --env GIT_OPTIONAL_LOCKS=0 \
+  "$image" \
+  sh -ec 'git --version >/dev/null; git status --short --branch >/dev/null'
+
 container_id="$(docker run --detach \
   --publish 127.0.0.1::8080 \
   --volume "$temp_dir:/var/www/html:ro" \
