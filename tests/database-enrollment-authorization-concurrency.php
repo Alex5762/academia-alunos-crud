@@ -170,12 +170,25 @@ try {
                 "SELECT trx_state FROM information_schema.innodb_trx
                  WHERE trx_mysql_thread_id = :worker_id"
             );
+            $isMariaDb = stripos((string) $pdo->query('SELECT VERSION()')->fetchColumn(), 'mariadb') !== false;
+            $mariaDbWaitQuery = $isMariaDb ? $pdo->prepare(
+                'SELECT requesting.trx_state
+                 FROM information_schema.innodb_lock_waits waits
+                 JOIN information_schema.innodb_trx requesting
+                   ON requesting.trx_id = waits.requesting_trx_id
+                 WHERE requesting.trx_mysql_thread_id = :worker_id'
+            ) : null;
             $lockDeadline = hrtime(true) + 15_000_000_000;
             $waiting = false;
             do {
                 $waitQuery->execute(['worker_id' => $workerConnectionId]);
                 $transaction = $waitQuery->fetch();
-                if ($transaction && $transaction['trx_state'] === 'LOCK WAIT') {
+                $isWaiting = $transaction && $transaction['trx_state'] === 'LOCK WAIT';
+                if (!$isWaiting && $mariaDbWaitQuery !== null) {
+                    $mariaDbWaitQuery->execute(['worker_id' => $workerConnectionId]);
+                    $isWaiting = $mariaDbWaitQuery->fetchColumn() !== false;
+                }
+                if ($isWaiting) {
                     $waiting = true;
                     break;
                 }
