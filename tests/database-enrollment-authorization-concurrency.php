@@ -179,6 +179,7 @@ try {
                  WHERE requesting.trx_mysql_thread_id = :worker_id'
             ) : null;
             $lockDeadline = hrtime(true) + 15_000_000_000;
+            $mariaDbStatusCheckAt = hrtime(true) + 250_000_000;
             $waiting = false;
             do {
                 $waitQuery->execute(['worker_id' => $workerConnectionId]);
@@ -187,6 +188,17 @@ try {
                 if (!$isWaiting && $mariaDbWaitQuery !== null) {
                     $mariaDbWaitQuery->execute(['worker_id' => $workerConnectionId]);
                     $isWaiting = $mariaDbWaitQuery->fetchColumn() !== false;
+                }
+                if (!$isWaiting && $isMariaDb && hrtime(true) >= $mariaDbStatusCheckAt) {
+                    $status = $pdo->query('SHOW ENGINE INNODB STATUS')->fetch(PDO::FETCH_ASSOC);
+                    foreach (explode('---TRANSACTION ', (string) ($status['Status'] ?? '')) as $transactionStatus) {
+                        if (str_contains($transactionStatus, 'MariaDB thread id ' . $workerConnectionId)
+                            && str_contains($transactionStatus, 'LOCK WAIT')) {
+                            $isWaiting = true;
+                            break;
+                        }
+                    }
+                    $mariaDbStatusCheckAt = hrtime(true) + 1_000_000_000;
                 }
                 if ($isWaiting) {
                     $waiting = true;
