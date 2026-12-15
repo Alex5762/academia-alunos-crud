@@ -21,9 +21,12 @@ fi
 
 command -v docker >/dev/null 2>&1 || { echo "Docker é obrigatório." >&2; exit 2; }
 project="fitcontrol-test-$RANDOM-$$"
+test_db_password="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+[[ "$test_db_password" =~ ^[a-f0-9]{64}$ ]] || { echo "Não foi possível gerar senha efêmera para o banco de testes." >&2; exit 2; }
 compose=(docker compose --project-name "$project" -f compose.test.yaml)
 cleanup() { "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
+FITCONTROL_TEST_DB_PASSWORD="$test_db_password" \
 FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE="${FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE:-0}" \
   "${compose[@]}" run --build --rm test-runner "$suite"

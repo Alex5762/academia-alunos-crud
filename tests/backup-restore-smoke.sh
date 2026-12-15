@@ -21,7 +21,8 @@ if [[ "$(printenv GITHUB_ACTIONS || true)" == "true" ]]; then
 else
   [[ "$(printenv FITCONTROL_ALLOW_DISPOSABLE_DATABASE || true)" == "1" ]] || fail "Execução local exige FITCONTROL_ALLOW_DISPOSABLE_DATABASE=1."
   [[ "$(printenv DB_HOST || true)" == "test-database" ]] || fail "Execução local só aceita o host interno test-database."
-  [[ "$(printenv DB_PASSWORD || true)" == "fitcontrol_test_root_only" ]] || fail "Credencial local não corresponde ao serviço descartável."
+  test_db_password="$(printenv FITCONTROL_TEST_DB_PASSWORD || true)"
+  [[ -n "$test_db_password" && "$(printenv DB_PASSWORD || true)" == "$test_db_password" ]] || fail "Credencial local não corresponde ao serviço descartável."
   GITHUB_RUN_ID="${GITHUB_RUN_ID:-$$}"
   GITHUB_RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT:-1}"
   [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]] || fail "Identificador local de restauração inválido."

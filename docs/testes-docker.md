@@ -1,11 +1,12 @@
 # Testes Docker isolados
 
-Use `bash scripts/docker-tests.sh <suite>`. Cada chamada cria um projeto Compose com MariaDB 10.11 em `tmpfs`, sem porta publicada, rede interna e credenciais fixas de teste; ao sair, remove containers e volumes. O runner recusa host/schema/credenciais diferentes. A stack de teste não monta o volume de desenvolvimento.
+Use `bash scripts/docker-tests.sh <suite>`. Cada chamada cria um projeto Compose com MariaDB 10.11 em `tmpfs`, sem porta publicada, rede interna e senha aleatória gerada só para a execução; ao sair, remove containers e volumes. O runner verifica a senha recebida e recusa host/schema/configuração diferente. A stack de teste não monta o volume de desenvolvimento.
 
 Suites disponíveis:
 
 | Suite | Conteúdo |
 |---|---|
+| `tests/docker-runtime-smoke.sh` (CI) | Build da imagem, UID não privilegiado, Git/status do workspace e execução PHP via Apache em porta interna 8080 |
 | `pure` | Testes PHP sem banco e regras de domínio puras |
 | `installation` | Instalação limpa completa (006 e 016 omitidas), conexão PDO e cadeia de auditoria |
 | `migration-006` | Cenário sem alunos legados e cenário com fixtures legadas, em schemas resetados separados |

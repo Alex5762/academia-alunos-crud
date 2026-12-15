@@ -11,19 +11,22 @@ Os 25 arquivos históricos da frente estavam staged no índice inicial e seus ha
 - `web`: imagem `php:8.2-apache-bookworm`, Apache, `pdo_mysql`, bind mount do repositório e publicação local da porta 8080.
 - `database`: MariaDB 10.11, sem porta publicada, na rede Compose privada, com volume nomeado persistente.
 - `compose.test.yaml`: banco efêmero em `tmpfs`, rede interna sem porta publicada e runner com código montado somente para leitura.
-- O processo de terminal desta sessão é UID 0. A imagem PHP mantém root como usuário padrão e o Dev Container não declara `remoteUser`.
-- O Codex CLI desta sessão está dentro de `/root/.vscode-remote`; `/root` e `extensions` têm modo `700`. Mudar o terminal para UID 1000 sem confirmar outra instalação/injeção do CLI o tornaria inacessível.
+- O processo de terminal desta sessão é UID 0. A imagem anterior também iniciava root por omitir `USER`; o Dev Container agora declara `remoteUser: root` para as ferramentas remotas, incluindo o Codex.
+- O Codex CLI observado está em `/root/.vscode-remote`; `/root` e `extensions` têm modo `700`. O serviço Apache/PHP foi alterado para iniciar como `www-data` (UID 33), enquanto processos VS Code/terminal permanecem root. Essa separação está configurada, mas ainda depende de rebuild real para validação no Codespaces.
 - Não há Docker CLI nem `/var/run/docker.sock` nesta sessão. Adicionar somente o cliente não habilitaria `docker compose`, `docker inspect` ou execução de scripts que dependem do daemon.
 - PHP 8.2, `PDO`, `pdo_mysql` e `mbstring` estão disponíveis nesta sessão.
 
 ## Alterações desta estabilização
 
-- `Dockerfile`: Git adicionado à lista de pacotes da imagem, para disponibilizá-lo de forma reproduzível após rebuild.
+- `Dockerfile`/`compose.yaml`: a imagem instala Git, declara `/var/www/html` como caminho Git confiável, executa Apache/PHP como `www-data` e usa a porta interna 8080. O Compose encaminha e testa essa porta.
+- `.devcontainer/devcontainer.json`: `remoteUser: root` mantém acesso ao Codex injetado sob `/root` sem elevar o processo Apache do container.
+- `compose.test.yaml`, `scripts/docker-tests.sh`, `scripts/docker-test-runner.sh`, `tests/database-user-account-administration.php` e `tests/backup-restore-smoke.sh`: credencial do banco efêmero agora é gerada aleatoriamente por execução e propagada com verificação de igualdade; nenhum valor fixo de senha de teste é necessário.
+- `tests/docker-runtime-smoke.sh` e `.github/workflows/docker-validation.yml`: novo teste de regressão constrói a imagem, verifica UID 33, disponibilidade de Git/leitura do índice e uma resposta PHP real do Apache.
 - `tests/password-policy.php`: fixture Unicode passou a usar grafemas com marca combinante, cuja contagem é estável no PCRE disponível. A política de senha não foi alterada.
 - `tests/database-enrollment-authorization-concurrency.php`: fixture da corrida bloqueia somente a linha do ator que será revogado. Diagnóstico InnoDB confirmou `LOCK WAIT`; o teste consulta `innodb_lock_waits` e tem fallback pelo thread ID no monitor InnoDB.
 - `scripts/docker-test-runner.sh`: os casos `enrollments.create` e `enrollments.cancel` rodam em processos PHP separados, no mesmo formato usado pela CI geral. A suíte Docker completa passou no HEAD publicado.
 - `README.md`, `docs/guia-docker.md` e `docs/guia-codespaces.md`: requisitos Docker esclarecidos. A administração Compose e scripts dependentes do daemon devem rodar no host que controla o Compose; o terminal Codespaces atual não tem CLI/socket.
-- A configuração de usuário remoto foi mantida sem alteração nesta etapa porque a localização/permissões atuais do Codex CLI não permitem validar com segurança uma troca para UID 1000. O terminal continua root como limitação conhecida.
+- `docs/guia-codespaces.md`, `docs/guia-docker.md` e `README.md` descrevem a separação entre serviço não root e terminal root, a porta interna 8080 e o rebuild necessário.
 
 ## Banco de dados
 
@@ -37,15 +40,29 @@ O relato do ambiente informa `academia_alunos` vazio e conexão PDO aprovada. Ne
 - **APROVADO:** workflow Docker completo no HEAD `df73033` (run 49670158854): pure, installation, migrations 006/016, Foundation, Block 03, Attendance, Finance, suíte geral, backup/restauração e duas execuções de webroot passaram.
 - **APROVADO:** Playwright E2E nos três navegadores (run 49670158843) e Release Validation (run 49670159188) passaram.
 - **APROVADO:** CI Foundation no rerun (run 49670158853) passou em MySQL 8 e MariaDB 10.11. O primeiro attempt teve falha transitória ao buscar pacote Microsoft (HTTP 403) no job MariaDB de Finance; a reexecução isolada desse job passou.
-- **PENDENTE:** SonarCloud publicou comentário automático para a PR indicando Quality Gate failed por `E Security Rating on New Code` (requisito A). Os detalhes de issues/hotspots não ficaram acessíveis nesta sessão; revisão desse alerta ainda é necessária.
-- **PENDENTE:** instalação do banco persistente, rebuild, Git dentro da imagem, usuário não privilegiado e Codex após rebuild: ainda sem evidência local.
+- **APROVADO:** testes PHP puros após a correção: configuration (18), password policy, access control, request security context, enrollment interval (24), period calculator (30), status (20), finance status/format e report period (40).
+- **APROVADO:** `bash -n` nos scripts Docker/backup e lint PHP do teste de administração de contas; JSON do Dev Container válido.
+- **PENDENTE:** build smoke da imagem/Apache/Git e as suítes Docker completas serão executadas pelo workflow após publicação. O terminal desta auditoria não tem Docker CLI nem socket.
+- **PENDENTE:** nova análise SonarCloud após as correções abaixo.
 
 ## Segurança e pendências
+
+### Análise SonarCloud da PR #59
+
+Análise `3f071d4a-0cf3-4a2b-968b-acc090f5c9cd` encontrou Security Rating **E** e Quality Gate failed. O endpoint público `api/issues/search` retornou três vulnerabilidades abertas no código novo; `api/hotspots/search` retornou zero hotspots. Não foi necessário marcar issue ou hotspot como Safe, False Positive ou Fixed.
+
+| Regra | Severidade / tipo | Local e trecho | Risco e correção aplicada |
+|---|---|---|---|
+| `yaml:S2068` | MAJOR / vulnerability | `.github/workflows/docker-validation.yml`, bloco Validate Compose configurations (linha 52 no snapshot analisado), atribuições de variáveis de senha | Valores literais de credenciais em YAML podem ser copiados/reutilizados e confundem o scanner. O workflow agora gera uma senha aleatória efêmera em runtime, passa-a ao Compose sem imprimi-la e remove a variável ao fim do passo. |
+| `secrets:S7538` | BLOCKER / vulnerability | `.github/workflows/docker-validation.yml:55`, valor root MariaDB de teste | O scanner tratou o literal como senha MariaDB que precisa ser revogada/rotacionada. Era um valor exclusivo de validação, sem acesso a dados externos; ainda assim removido do código e substituído por material aleatório novo a cada execução. Credenciais fixas de teste em `compose.test.yaml` e guardas relacionadas também foram eliminadas. |
+| `docker:S6471` | MINOR / vulnerability | `Dockerfile:1`, imagem `php:8.2-apache-bookworm` com usuário padrão root | O serviço web teria UID 0, ampliando o impacto de comprometimento. A imagem agora configura Apache na porta 8080 e finaliza com `USER www-data`; o Dev Container usa `remoteUser: root` somente para terminal/VS Code e acesso ao Codex. Smoke test verifica UID, Git e execução PHP no Apache. |
+
+O texto observado de cada finding foi o do endpoint Sonar: literal de `PASSWORD`, instrução de remover/rotacionar a senha MariaDB e imagem PHP com root default. Não houve fluxo adicional reportado (`flows: []`); os contextos completos do workflow, compose e inicialização Apache foram inspecionados. **Security Rating posterior e Quality Gate permanecem pendentes até a próxima análise automatizada.**
 
 - O volume MariaDB persistente não foi removido nem modificado.
 - `.env` não foi lido, staged ou incluído no relatório.
 - Migration 016 permanece fora da instalação principal.
 - O Docker CLI não foi adicionado ao container por ausência de socket confirmado; não foi configurado Docker-in-Docker.
 - Antes de instalar o schema persistente, confirmar no host Compose o projeto, serviço MariaDB, volume associado, ausência de tabelas e caráter descartável do destino. Nenhuma instalação foi executada nesta etapa.
-- Docker CLI, daemon e socket continuam ausentes no container Codespaces; administração Compose permanece no host.
+- Docker CLI, daemon e socket continuam ausentes no container desta auditoria; administração Compose permanece no host. O smoke test de CI valida a imagem sem pretender provar disponibilidade do daemon no Codespaces conectado.
 - Branch e PR foram publicadas. Não houve merge. Rebuild e confirmação local do Git na imagem ainda estão pendentes.

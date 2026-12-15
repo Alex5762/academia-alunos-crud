@@ -39,9 +39,9 @@ services:
     volumes:
       - .:/var/www/html:cached
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1/style.css"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/style.css"]
       interval: 10s
       timeout: 5s
       retries: 10

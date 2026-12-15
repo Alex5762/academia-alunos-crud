@@ -3,6 +3,7 @@
   "dockerComposeFile": "../compose.yaml",
   "service": "web",
   "workspaceFolder": "/var/www/html",
+  "remoteUser": "root",
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": {

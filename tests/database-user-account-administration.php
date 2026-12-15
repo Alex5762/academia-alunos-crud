@@ -13,7 +13,9 @@ if (
         getenv('DB_HOST') === 'test-database' &&
         getenv('DB_NAME') === 'academia_alunos' &&
         getenv('DB_USER') === 'root' &&
-        getenv('DB_PASSWORD') === 'fitcontrol_test_root_only'
+        getenv('FITCONTROL_TEST_DB_PASSWORD') !== false &&
+        getenv('FITCONTROL_TEST_DB_PASSWORD') !== '' &&
+        hash_equals((string) getenv('FITCONTROL_TEST_DB_PASSWORD'), (string) getenv('DB_PASSWORD'))
     )
 ) {
     fwrite(STDERR, "Este teste cria fixtures persistentes de auditoria e só pode rodar no banco efêmero do GitHub Actions.\n");

@@ -51,9 +51,15 @@ jobs:
       - name: Validate Compose configurations
         run: |
           set -Eeuo pipefail
-          docker compose -f compose.test.yaml config --quiet
-          MARIADB_ROOT_PASSWORD=ci_ephemeral_root DB_PASSWORD=ci_ephemeral_app \
+          test_db_password="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+          [[ "$test_db_password" =~ ^[a-f0-9]{64}$ ]]
+          FITCONTROL_TEST_DB_PASSWORD="$test_db_password" docker compose -f compose.test.yaml config --quiet
+          MARIADB_ROOT_PASSWORD="$test_db_password" DB_PASSWORD="$test_db_password" \
             docker compose -f compose.yaml config --quiet
+          unset test_db_password
+
+      - name: Build and smoke-test the non-root PHP image
+        run: bash tests/docker-runtime-smoke.sh
 
       - name: Docker suite — pure
         run: bash scripts/docker-tests.sh pure

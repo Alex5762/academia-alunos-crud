@@ -4,7 +4,7 @@ set -Eeuo pipefail
 suite="${1:-}"
 [[ "${DB_HOST:-}" == "test-database" ]] || { echo "Recusando: host não é o MariaDB isolado de teste." >&2; exit 2; }
 [[ "${DB_NAME:-}" == "academia_alunos" ]] || { echo "Recusando: schema inesperado." >&2; exit 2; }
-[[ "${DB_USER:-}" == "root" && "${DB_PASSWORD:-}" == "fitcontrol_test_root_only" ]] || {
+[[ "${DB_USER:-}" == "root" && -n "${FITCONTROL_TEST_DB_PASSWORD:-}" && "${DB_PASSWORD:-}" == "$FITCONTROL_TEST_DB_PASSWORD" ]] || {
   echo "Recusando: credenciais não correspondem ao serviço descartável." >&2; exit 2;
 }
 
@@ -92,9 +92,11 @@ run_block03() {
   reset_schema
   export DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD
   bash tests/prepare-block-03-test-database.sh
-  for test in tests/database-enrollment-creation.php tests/database-enrollment-cancellation.php tests/database-enrollment-concurrency.php tests/database-legacy-enrollment-rectification.php tests/database-legacy-review-decision.php tests/database-legacy-review-rectification-concurrency.php tests/database-legacy-rectification-decision-concurrency.php tests/database-plan-management.php tests/database-plan-authorization-concurrency.php tests/database-plan-lock-concurrency.php tests/database-enrollment-authorization-concurrency.php; do
+  for test in tests/database-enrollment-creation.php tests/database-enrollment-cancellation.php tests/database-enrollment-concurrency.php tests/database-legacy-enrollment-rectification.php tests/database-legacy-review-decision.php tests/database-legacy-review-rectification-concurrency.php tests/database-legacy-rectification-decision-concurrency.php tests/database-plan-management.php tests/database-plan-authorization-concurrency.php tests/database-plan-lock-concurrency.php; do
     php "$test"
   done
+  php tests/database-enrollment-authorization-concurrency.php enrollments.create
+  php tests/database-enrollment-authorization-concurrency.php enrollments.cancel
 }
 run_attendance() {
   reset_schema

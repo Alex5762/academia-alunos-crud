@@ -5,7 +5,7 @@ services:
     image: mariadb:10.11
     environment:
       MARIADB_DATABASE: academia_alunos
-      MARIADB_ROOT_PASSWORD: fitcontrol_test_root_only
+      MARIADB_ROOT_PASSWORD: ${FITCONTROL_TEST_DB_PASSWORD:?scripts/docker-tests.sh must generate an ephemeral password}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s
@@ -30,8 +30,9 @@ services:
       DB_PORT: "3306"
       DB_NAME: academia_alunos
       DB_USER: root
-      DB_PASSWORD: fitcontrol_test_root_only
-      MYSQL_PWD: fitcontrol_test_root_only
+      DB_PASSWORD: ${FITCONTROL_TEST_DB_PASSWORD:?scripts/docker-tests.sh must generate an ephemeral password}
+      FITCONTROL_TEST_DB_PASSWORD: ${FITCONTROL_TEST_DB_PASSWORD:?scripts/docker-tests.sh must generate an ephemeral password}
+      MYSQL_PWD: ${FITCONTROL_TEST_DB_PASSWORD:?scripts/docker-tests.sh must generate an ephemeral password}
       FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE: ${FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE:-0}
       FITCONTROL_ALLOW_DISPOSABLE_DATABASE: "1"
       BASE_URL: http://127.0.0.1:8080

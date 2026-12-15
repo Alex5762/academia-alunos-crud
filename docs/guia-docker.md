@@ -7,7 +7,7 @@ Este ambiente serve para desenvolvimento e homologação descartável. Não cone
 - Docker Engine e Docker Compose v2.
 - Cópia local do repositório.
 
-A imagem usa `php:8.2-apache-bookworm`, imagem oficial PHP com Apache 2.4, compatível com as diretivas `.htaccess` 2.4 já usadas pelo projeto. Instala `pdo_mysql` e Git; PDO é a única interface de banco chamada pela aplicação. O servidor usa `mod_alias`/`mod_authz_core` já presentes no Apache e permite `.htaccess`, necessário para as regras de bloqueio existentes. O cliente MariaDB e `curl` dão suporte aos scripts locais de validação.
+A imagem usa `php:8.2-apache-bookworm`, imagem oficial PHP com Apache 2.4, compatível com as diretivas `.htaccess` 2.4 já usadas pelo projeto. Instala `pdo_mysql`, Git, o cliente MariaDB e `curl`. Apache/PHP executam como `www-data` e escutam a porta não privilegiada 8080 dentro do container; Compose encaminha a porta host 8080. PDO é a única interface de banco da aplicação. O servidor usa `mod_alias`/`mod_authz_core` já presentes no Apache e permite `.htaccess`, necessário para as regras de bloqueio existentes.
 
 O terminal Codespaces conectado ao serviço `web` não tem Docker CLI/socket nesta configuração. Os comandos abaixo devem ser executados no host que controla o daemon Compose; instalar somente o cliente Docker dentro do container não disponibiliza o daemon.
 
