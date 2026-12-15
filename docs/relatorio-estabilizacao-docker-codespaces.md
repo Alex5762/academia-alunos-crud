@@ -2,7 +2,7 @@
 
 ## Estado da execução
 
-Branch publicada: `feat/codespaces-docker`. Base: `37e0fc674b36dbcef9b6711259e7c96c1c5681e7`. Correções Sonar e runtime publicadas no commit `1d0daaeea7f54593eff587f3d7e0cabad7b447bd`; a validação final do código executou nesse snapshot. PR #59 para `main`: https://github.com/Alex5762/academia-alunos-crud/pull/59 — aberta em rascunho, não mesclada. O executável Git está ausente neste terminal; o inventário inicial foi apurado lendo o índice v2 e comparando-o com a árvore do commit-base pela API do GitHub.
+Branch publicada: `feat/codespaces-docker`. Base: `37e0fc674b36dbcef9b6711259e7c96c1c5681e7`. Correções Sonar/runtime no commit `1d0daaeea7f54593eff587f3d7e0cabad7b447bd`; reforço do smoke Git para usuários `www-data` e root no commit `a8001fe5d42736e92cb4aeb6a64939b89120637e`. A validação final do código passou nesse snapshot. PR #59 para `main`: https://github.com/Alex5762/academia-alunos-crud/pull/59 — aberta em rascunho, não mesclada. O executável Git está ausente neste terminal; o inventário inicial foi apurado lendo o índice v2 e comparando-o com a árvore do commit-base pela API do GitHub.
 
 Os 25 arquivos históricos da frente estavam staged no índice inicial e seus hashes coincidiam com o workspace; não havia diferenças unstaged nos rastreados naquele inventário. `.env` não constava no índice. As alterações foram publicadas na branch por API GitHub porque o executável Git não está instalado neste container. `.env` foi excluído dos commits e não foi lido.
 
@@ -21,7 +21,7 @@ Os 25 arquivos históricos da frente estavam staged no índice inicial e seus ha
 - `Dockerfile`/`compose.yaml`: a imagem instala Git, declara `/var/www/html` como caminho Git confiável, executa Apache/PHP como `www-data` e usa a porta interna 8080. O Compose encaminha e testa essa porta.
 - `.devcontainer/devcontainer.json`: `remoteUser: root` mantém acesso ao Codex injetado sob `/root` sem elevar o processo Apache do container.
 - `compose.test.yaml`, `scripts/docker-tests.sh`, `scripts/docker-test-runner.sh`, `tests/database-user-account-administration.php` e `tests/backup-restore-smoke.sh`: credencial do banco efêmero agora é gerada aleatoriamente por execução e propagada com verificação de igualdade; nenhum valor fixo de senha de teste é necessário.
-- `tests/docker-runtime-smoke.sh` e `.github/workflows/docker-validation.yml`: novo teste de regressão constrói a imagem, verifica UID 33, disponibilidade de Git/leitura do índice e uma resposta PHP real do Apache.
+- `tests/docker-runtime-smoke.sh` e `.github/workflows/docker-validation.yml`: novo teste de regressão constrói a imagem, verifica UID 33, Git/status do workspace montado somente para leitura como `www-data` e root, e uma resposta PHP real do Apache.
 - `tests/password-policy.php`: fixture Unicode passou a usar grafemas com marca combinante, cuja contagem é estável no PCRE disponível. A política de senha não foi alterada.
 - `tests/database-enrollment-authorization-concurrency.php`: fixture da corrida bloqueia somente a linha do ator que será revogado. Diagnóstico InnoDB confirmou `LOCK WAIT`; o teste consulta `innodb_lock_waits` e tem fallback pelo thread ID no monitor InnoDB.
 - `scripts/docker-test-runner.sh`: os casos `enrollments.create` e `enrollments.cancel` rodam em processos PHP separados, no mesmo formato usado pela CI geral. A suíte Docker completa passou no HEAD publicado.
@@ -42,8 +42,8 @@ O relato do ambiente informa `academia_alunos` vazio e conexão PDO aprovada. Ne
 - **APROVADO:** CI Foundation no rerun (run 49670158853) passou em MySQL 8 e MariaDB 10.11. O primeiro attempt teve falha transitória ao buscar pacote Microsoft (HTTP 403) no job MariaDB de Finance; a reexecução isolada desse job passou.
 - **APROVADO:** testes PHP puros após a correção: configuration (18), password policy, access control, request security context, enrollment interval (24), period calculator (30), status (20), finance status/format e report period (40).
 - **APROVADO:** `bash -n` nos scripts Docker/backup e lint PHP do teste de administração de contas; JSON do Dev Container válido.
-- **APROVADO:** workflow Docker no commit de correção (run 49675995161): build smoke da imagem, UID 33, `git --version`, `git status` sobre workspace montado somente para leitura, resposta PHP por Apache, configuração Compose, suites pure/installation/006/016/Foundation/Block 03/Attendance/Finance/all/backup e webroot duas vezes.
-- **APROVADO:** CI Foundation (run 49675995109), Playwright Chromium/Firefox/WebKit (run 49675995350) e Release Validation (run 49675995103) passaram no commit de correção.
+- **APROVADO:** workflow Docker no snapshot `a8001fe` (run 49677328531): build smoke da imagem, UID 33, `git --version`, `git status` em workspace montado somente para leitura como `www-data` e root, resposta PHP por Apache, configuração Compose, suites pure/installation/006/016/Foundation/Block 03/Attendance/Finance/all/backup e webroot duas vezes.
+- **APROVADO:** CI Foundation (run 49677328661), Playwright Chromium/Firefox/WebKit (run 49677328608) e Release Validation (run 49677328640) passaram no snapshot `a8001fe`.
 - **PENDENTE:** o rebuild/reopen do Codespaces real, validação do terminal root com o Codex CLI pós-rebuild e verificação da branch/índice nesse Codespace exigem acesso à ação de rebuild do Codespaces, indisponível neste terminal.
 - **APROVADO:** nova análise SonarCloud da PR após as correções: Security Rating A (`new_security_rating=1.0`), `new_vulnerabilities=0`, `security_hotspots=0`, 100% dos hotspots revisados e Quality Gate `OK`.
 
