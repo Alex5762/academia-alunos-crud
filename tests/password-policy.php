@@ -37,8 +37,9 @@ $unicodeOver72Bytes = str_repeat('á', 37); // 37 grafemas, 74 bytes em UTF-8.
 assertSameValue(null, PasswordPolicy::validationError($unicodeAt72Bytes), 'Unicode com exatamente 72 bytes deveria ser aceito.');
 assertTrueValue(PasswordPolicy::validationError($unicodeOver72Bytes) !== null, 'Unicode acima de 72 bytes deveria ser rejeitado.');
 
-$emojiPassword = str_repeat('🔐', 12); // 12 grafemas, 48 bytes.
-assertSameValue(null, PasswordPolicy::validationError($emojiPassword), 'Senha Unicode válida deveria contar grafemas, não bytes, no mínimo.');
+$combiningGrapheme = "e\u{0301}";
+$unicodePassword = str_repeat($combiningGrapheme, 12); // 12 grafemas compostos, 36 bytes.
+assertSameValue(null, PasswordPolicy::validationError($unicodePassword), 'Senha Unicode válida deveria contar grafemas, não bytes, no mínimo.');
 
 assertTrueValue(
     PasswordPolicy::validationError("SenhaSegura12\0") !== null,

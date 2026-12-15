@@ -146,7 +146,9 @@ try {
         $pdo->beginTransaction();
 
         try {
-            $pdo->query('SELECT id FROM usuarios ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
+            $lockActor = $pdo->prepare('SELECT id FROM usuarios WHERE id = :id FOR UPDATE');
+            $lockActor->execute(['id' => $actorId]);
+            assertEnrollmentAuthorization($lockActor->fetchColumn() !== false, 'Ator da corrida não encontrado.');
             $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
             $process = proc_open(
                 [PHP_BINARY, __FILE__, '--worker', (string) $actorId, $permission, $readyFile, $probeTable],
@@ -168,12 +170,37 @@ try {
                 "SELECT trx_state FROM information_schema.innodb_trx
                  WHERE trx_mysql_thread_id = :worker_id"
             );
+            $isMariaDb = stripos((string) $pdo->query('SELECT VERSION()')->fetchColumn(), 'mariadb') !== false;
+            $mariaDbWaitQuery = $isMariaDb ? $pdo->prepare(
+                'SELECT requesting.trx_state
+                 FROM information_schema.innodb_lock_waits waits
+                 JOIN information_schema.innodb_trx requesting
+                   ON requesting.trx_id = waits.requesting_trx_id
+                 WHERE requesting.trx_mysql_thread_id = :worker_id'
+            ) : null;
             $lockDeadline = hrtime(true) + 15_000_000_000;
+            $mariaDbStatusCheckAt = hrtime(true) + 250_000_000;
             $waiting = false;
             do {
                 $waitQuery->execute(['worker_id' => $workerConnectionId]);
                 $transaction = $waitQuery->fetch();
-                if ($transaction && $transaction['trx_state'] === 'LOCK WAIT') {
+                $isWaiting = $transaction && $transaction['trx_state'] === 'LOCK WAIT';
+                if (!$isWaiting && $mariaDbWaitQuery !== null) {
+                    $mariaDbWaitQuery->execute(['worker_id' => $workerConnectionId]);
+                    $isWaiting = $mariaDbWaitQuery->fetchColumn() !== false;
+                }
+                if (!$isWaiting && $isMariaDb && hrtime(true) >= $mariaDbStatusCheckAt) {
+                    $status = $pdo->query('SHOW ENGINE INNODB STATUS')->fetch(PDO::FETCH_ASSOC);
+                    foreach (explode('---TRANSACTION ', (string) ($status['Status'] ?? '')) as $transactionStatus) {
+                        if (str_contains($transactionStatus, 'MariaDB thread id ' . $workerConnectionId)
+                            && str_contains($transactionStatus, 'LOCK WAIT')) {
+                            $isWaiting = true;
+                            break;
+                        }
+                    }
+                    $mariaDbStatusCheckAt = hrtime(true) + 1_000_000_000;
+                }
+                if ($isWaiting) {
                     $waiting = true;
                     break;
                 }
@@ -192,10 +219,13 @@ try {
                         'SELECT ID, COMMAND, STATE, INFO FROM information_schema.PROCESSLIST '
                         . 'WHERE ID = ' . $workerConnectionId
                     )->fetch();
+                    $innodbStatus = $pdo->query('SHOW ENGINE INNODB STATUS')->fetch(PDO::FETCH_ASSOC);
+                    $innodbStatusText = substr((string) ($innodbStatus['Status'] ?? ''), 0, 12000);
                     throw new RuntimeException(
                         'Worker não entrou em LOCK WAIT pelo lock de autorização; estado='
                         . ($transaction['trx_state'] ?? 'sem transação InnoDB')
                         . '; processo=' . json_encode($processList, JSON_UNESCAPED_UNICODE)
+                        . '; InnoDB=' . $innodbStatusText
                     );
                 }
                 usleep(10_000);

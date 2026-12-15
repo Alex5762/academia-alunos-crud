@@ -1,0 +1,100 @@
+name: FitControl Docker validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/docker-validation.yml'
+      - '.devcontainer/**'
+      - '.dockerignore'
+      - '.env.example'
+      - 'Dockerfile'
+      - 'compose.yaml'
+      - 'compose.test.yaml'
+      - 'docker/**'
+      - 'banco.sql'
+      - 'database/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '**.php'
+      - '**.css'
+      - '**.js'
+      - '**.mjs'
+      - '.htaccess'
+      - '**/.htaccess'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-validation:
+    name: Docker suites and webroot protection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify Docker Engine and Compose v2
+        run: |
+          set -Eeuo pipefail
+          docker version
+          compose_version="$(docker compose version --short)"
+          case "$compose_version" in
+            v2.*|2.*) printf 'Docker Compose %s is ready.\n' "$compose_version" ;;
+            *) echo "Docker Compose v2 is required; found: $compose_version" >&2; exit 1 ;;
+          esac
+          docker info --format 'Docker Engine {{.ServerVersion}} is ready.'
+
+      - name: Validate Compose configurations
+        run: |
+          set -Eeuo pipefail
+          test_db_password="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+          [[ "$test_db_password" =~ ^[a-f0-9]{64}$ ]]
+          FITCONTROL_TEST_DB_PASSWORD="$test_db_password" docker compose -f compose.test.yaml config --quiet
+          MARIADB_ROOT_PASSWORD="$test_db_password" DB_PASSWORD="$test_db_password" \
+            docker compose -f compose.yaml config --quiet
+          unset test_db_password
+
+      - name: Build and smoke-test the non-root PHP image
+        run: bash tests/docker-runtime-smoke.sh
+
+      - name: Docker suite — pure
+        run: bash scripts/docker-tests.sh pure
+
+      - name: Docker suite — installation
+        run: bash scripts/docker-tests.sh installation
+
+      - name: Docker suite — migration-006
+        run: bash scripts/docker-tests.sh migration-006
+
+      - name: Docker suite — migration-016
+        run: bash scripts/docker-tests.sh migration-016
+
+      - name: Docker suite — foundation
+        run: bash scripts/docker-tests.sh foundation
+
+      - name: Docker suite — block-03
+        run: bash scripts/docker-tests.sh block-03
+
+      - name: Docker suite — attendance
+        run: bash scripts/docker-tests.sh attendance
+
+      - name: Docker suite — finance
+        run: bash scripts/docker-tests.sh finance
+
+      - name: Docker suite — all
+        run: bash scripts/docker-tests.sh all
+
+      - name: Docker suite — backup and restore
+        env:
+          FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE: '1'
+        run: bash scripts/docker-tests.sh backup
+
+      - name: Webroot protection — first run
+        run: bash tests/webroot-protection.sh
+
+      - name: Webroot protection — second run
+        run: bash tests/webroot-protection.sh

@@ -24,6 +24,18 @@ Projeto acadêmico de Desenvolvimento Web. Esta versão preserva o CRUD original
 
 PHP 8.2+, PDO, MySQL 8.0 ou MariaDB 10.11, HTML, CSS e JavaScript.
 
+## Desenvolvimento com Docker e Codespaces
+
+O ambiente reproduzível do projeto usa PHP 8.2 + Apache e MariaDB 10.11. Apache/PHP executam como `www-data` na porta interna não privilegiada 8080; para iniciar localmente, copie `.env.example` para `.env`, troque as senhas pelos valores locais descartáveis e execute `docker compose up --build -d`. No Codespaces, `.devcontainer/devcontainer.json` prepara o mesmo Compose e encaminha a porta host 8080 como privada. O banco fica em volume nomeado e não tem porta publicada. O terminal do container `web` não recebe Docker CLI/socket automaticamente; comandos de administração Compose e scripts Docker exigem um host com acesso ao daemon. Git é instalado na imagem após rebuild; o terminal Codespaces permanece root para preservar o acesso ao Codex CLI instalado sob `/root`.
+
+Em schema novo, execute explicitamente `bash scripts/docker-install-clean.sh` no host com acesso ao Compose que controla a instância. O instalador recusa bancos que não estejam vazios, aplica as migrations da instalação limpa, inicializa/verifica a auditoria e não provisiona administrador. Migration 006 é validada à parte para cenários com e sem legado; migration 016 continua fora da instalação principal até análise de duplicidades e collation.
+
+Guias: [Docker Compose](docs/guia-docker.md), [Codespaces](docs/guia-codespaces.md), [instalação limpa](docs/instalacao-limpa-docker.md), [testes isolados](docs/testes-docker.md) e [backup/restauração](docs/backup-restauracao-docker.md). Os relatórios anteriores da VM Muse permanecem como evidência histórica separada.
+
+Validação manual deste ambiente em 15/12/2026: build, healthchecks, PDO, HTTP local, instalação limpa, migrations 006 em ambos os cenários, migration 016 em teste isolado, Foundation/HTTP, Blocos 03–05 e backup/restauração passaram no container. O teste Apache de proteção do webroot passou. A suíte PHP pura apontou uma falha existente no teste de senha Unicode: PCRE 10.40 conta 12 emojis `🔐` como um grafema em `preg_match_all('/\X/u', ...)`, enquanto o teste espera 12; não foi alterada a política de senha nesta implementação. Playwright completo continua na CI.
+
+Na auditoria Codespaces de 15/12/2026, a fixture do teste de senha foi ajustada para 12 grafemas com marca combinante, evitando depender da segmentação de emojis consecutivos desta versão do PCRE. A política de senha permaneceu inalterada.
+
 ## Validação automatizada de release — estado integrado em 12/12/2026
 
 A branch `main` inclui o workflow manual/consolidado de release em `.github/workflows/release-validation.yml`. Ele encadeia Foundation e Playwright (Chromium, Firefox e WebKit) e publica um resumo PASS/FAIL. Também é possível executar a Foundation manualmente pela aba Actions.
@@ -35,9 +47,9 @@ Evidências pós-merge da base atual (`002f72bdaaecbba34bb3c3c75154b7713c1b43b6`
 
 **Limite:** esses testes não configuram backup externo, retenção, alertas, restauração em host separado, HTTPS/proxy real nem aceite operacional de banco persistente. Consulte a seção 44 da matriz de rastreabilidade para o plano de fechamento e as pendências externas.
 
-## Homologação de referência — VM Muse
+## Evidências históricas — VM Muse
 
-A VM Muse é o ambiente de referência para a homologação atual do FitControl. **XAMPP no notebook não é requisito.**
+Os relatórios da VM Muse registram execuções anteriores e permanecem como evidência histórica; não afirmam que o banco ou a VM continuam ativos. **XAMPP no notebook não é requisito.**
 
 Ambiente validado em 06/12/2026:
 - Ubuntu 24.04.5 LTS;
@@ -51,37 +63,12 @@ A instalação limpa foi aprovada em banco descartável `academia_alunos`, com m
 
 - Procedimento de retomada e diagnóstico: `docs/runbook-homologacao-vm-muse.md`.
 - Evidências detalhadas: `docs/relatorio-homologacao-vm-muse-2026-12-06.md`.
+- Inspeção HTTP/visual limitada de 09/12: `docs/relatorio-homologacao-http-visual-vm-muse-2026-12-09.md`.
 - O runbook XAMPP abaixo fica disponível apenas como alternativa para outro ambiente; não é requisito para esta homologação.
 
-## Alternativa de instalação local (XAMPP)
+## Alternativa local (XAMPP)
 
-> Este procedimento é opcional e não é necessário para continuar a homologação na VM Muse. Para o ambiente de referência atual, use `docs/runbook-homologacao-vm-muse.md`.
-
-1. Copie o repositório para `htdocs`.
-2. Inicie Apache e MySQL.
-3. Para uma instalação nova em banco vazio, importe `banco.sql`. Se o banco já existir ou contiver dados, não importe cegamente: faça backup e inspecione o schema antes de decidir como aplicar as migrations; siga o runbook atualizado em `docs/runbook-homologacao-xampp-fitcontrol.md`.
-4. Copie `config/database.local.example.php` para `config/database.local.php` e ajuste host, porta, banco, usuário e senha. O arquivo local real é ignorado pelo Git.
-5. Execute as migrations, nesta ordem, pelo terminal na raiz do projeto:
-   - `database/migrations/001_authentication_audit.sql`
-   - `database/migrations/002_force_password_change.sql`
-   - `database/migrations/003_login_rate_limit.sql`
-   - `database/migrations/004_student_status.sql`
-   - `database/migrations/005_plans_enrollments_schema.sql`
-   - `database/migrations/006_import_legacy_review.sql`
-   - `database/migrations/007_administrative_roles.sql`
-6. Antes da migration 008, grave o marcador histórico:
-   `INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id) VALUES (NULL, 'evento_legado_baseline', 'sistema', NULL);`
-7. Execute `database/migrations/008_audit_integrity_chain.sql`.
-8. Execute `database/migrations/015_student_status_constraint.sql` (MySQL 8.0.16+ ou MariaDB 10.11).
-9. Execute `database/migrations/016_student_email_unique.sql` para exigir e-mail exclusivo por aluno.
-10. Inicialize e verifique a cadeia:
-   `php scripts/inicializar-integridade-auditoria.php`
-11. Provisione o primeiro Administrador:
-   `php scripts/provisionar-usuario.php`
-   Informe nome e e-mail quando solicitado e copie a senha temporária exibida. Ela será solicitada somente no primeiro login.
-12. Acesse `http://localhost/academia-alunos-crud/`.
-
-A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como ativos. As migrations 005/006 criam catálogo, matrículas e revisão inicial dos vínculos legados; a 006 preserva o texto original de `alunos.plano` e não inventa matrículas, preços ou vigências. A migration 015 adiciona uma constraint CHECK que só aceita `0` ou `1`. A migration 016 cria uma restrição UNIQUE em `alunos.email`; a consulta inicial lista colisões conforme a collation da coluna e o índice falha se houver duplicidades, sem apagar ou mesclar registros. Resolva os casos manualmente antes de repetir a migration. Execute cada migration uma única vez, na ordem documentada, após backup e inspeção do banco.
+XAMPP continua opcional. As instruções históricas abaixo foram substituídas para novas instalações pelo procedimento Docker/Codespaces documentado acima; não use uma sequência antiga como atualização automática de banco. Para retomar uma homologação específica da VM, consulte o runbook e os relatórios históricos listados na seção anterior. Banco existente ou estado parcial requer inspeção e plano próprio antes de qualquer DDL.
 
 ### Cuidados obrigatórios antes de liberar o sistema
 
@@ -95,7 +82,7 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 
 ## Configuração do banco
 
-- Ambiente local: arquivo não versionado `config/database.local.php`.
+- Docker/Codespaces: arquivo local ignorado `.env`; XAMPP: `config/database.local.php`.
 - CI/ambiente de produção: variáveis `APP_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` obrigatórias.
 - Nunca versione credenciais reais. Não exponha o projeto ou dados reais; esta é uma base acadêmica.
 
@@ -110,7 +97,7 @@ A migration 004 adiciona `alunos.ativo` e preserva os registros existentes como 
 
 ## Testes
 
-**Execute testes de persistência e migrations somente em banco descartável, nunca no banco de uso do XAMPP ou em produção.** Os scripts de banco criam fixtures, tabelas temporárias, usuários e eventos de auditoria; alguns usuários de fixture permanecem por causa das FKs append-only. O script `tests/prepare-block-03-test-database.sh` importa o schema base e aplica migrations da fundação, enquanto `tests/migration-block-03.sh` importa o schema e executa migrations 001–008/015 e a carga legada. Eles não são scripts de atualização do banco da aplicação e não devem ser repetidos sobre um banco persistente.
+**Execute testes de persistência e migrations somente em banco descartável, nunca no banco de desenvolvimento persistente ou em produção.** Use `bash scripts/docker-tests.sh <suite>` para executar no MariaDB temporário em `tmpfs`; consulte [testes isolados](docs/testes-docker.md). Os scripts `tests/prepare-*.sh` são preparadores da CI e não são atualização do banco da aplicação.
 
 A CI valida sintaxe PHP, política de senha, RBAC, configuração de banco, migrations e integridade transacional em MySQL 8.0 e MariaDB 10.11. Os testes do Bloco 03 cobrem migrations 005/006, compatibilidade InnoDB, preservação/reexecução da carga legada, cálculo temporal, catálogo, criação/cancelamento de matrículas, revisão, retificação, rollback e concorrência. A migration 016 (`database/migrations/016_student_email_unique.sql`) também é exercitada em banco descartável: o fluxo valida colisões existentes antes de criar o índice UNIQUE `uq_alunos_email`, sem apagar ou mesclar registros. O teste `tests/migration-block-03.sh` aplica a migration 016 antes das fixtures legadas de 005/006; `tests/prepare-block-03-test-database.sh` prepara o banco descartável dos testes de domínio com as migrations 015 e 016. A integração HTTP cobre autenticação, CSRF, RBAC, CRUD protegido, unicidade do e-mail no cadastro/edição, catálogo, snapshots, cancelamento, revisão legada e revogação de sessões paralelas.
 

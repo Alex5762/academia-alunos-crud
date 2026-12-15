@@ -1,0 +1,16 @@
+{
+  "name": "FitControl PHP 8.2 + Apache + MariaDB 10.11",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "web",
+  "workspaceFolder": "/var/www/html",
+  "remoteUser": "root",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "FitControl",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "initializeCommand": "bash -lc 'test -f .env || cp .env.example .env'"
+}

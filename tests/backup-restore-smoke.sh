@@ -7,23 +7,34 @@ fail() {
   exit 1
 }
 
-[[ "$(printenv GITHUB_ACTIONS || true)" == "true" ]] || fail "Este teste só pode ser executado dentro do GitHub Actions."
 [[ "$(printenv FITCONTROL_ALLOW_EPHEMERAL_BACKUP_RESTORE || true)" == "1" ]] || fail "Defina a autorização explícita para o banco descartável."
 [[ "$(printenv DB_NAME || true)" == "academia_alunos" ]] || fail "DB_NAME deve ser exatamente academia_alunos."
-[[ "$(printenv DB_HOST || true)" == "127.0.0.1" ]] || fail "DB_HOST deve ser exatamente 127.0.0.1."
 [[ "$(printenv DB_USER || true)" == "root" ]] || fail "DB_USER deve ser root no serviço descartável do CI."
 [[ "$(printenv DB_PORT || true)" == "3306" ]] || fail "DB_PORT deve ser exatamente 3306."
-[[ "$(printenv DB_PASSWORD || true)" == "root" ]] || fail "DB_PASSWORD deve corresponder à credencial descartável do serviço do CI."
-[[ "$(printenv GITHUB_REPOSITORY || true)" == "Alex5762/academia-alunos-crud" ]] || fail "Este teste está limitado ao repositório FitControl autorizado."
-[[ "$(printenv GITHUB_RUN_ID || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ID ausente ou inválido."
-[[ "$(printenv GITHUB_RUN_ATTEMPT || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ATTEMPT ausente ou inválido."
+
+if [[ "$(printenv GITHUB_ACTIONS || true)" == "true" ]]; then
+  [[ "$(printenv DB_HOST || true)" == "127.0.0.1" ]] || fail "DB_HOST deve ser exatamente 127.0.0.1 no CI."
+  [[ "$(printenv DB_PASSWORD || true)" == "root" ]] || fail "DB_PASSWORD deve corresponder à credencial descartável do CI."
+  [[ "$(printenv GITHUB_REPOSITORY || true)" == "Alex5762/academia-alunos-crud" ]] || fail "Este teste está limitado ao repositório FitControl autorizado."
+  [[ "$(printenv GITHUB_RUN_ID || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ID ausente ou inválido."
+  [[ "$(printenv GITHUB_RUN_ATTEMPT || true)" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ATTEMPT ausente ou inválido."
+else
+  [[ "$(printenv FITCONTROL_ALLOW_DISPOSABLE_DATABASE || true)" == "1" ]] || fail "Execução local exige FITCONTROL_ALLOW_DISPOSABLE_DATABASE=1."
+  [[ "$(printenv DB_HOST || true)" == "test-database" ]] || fail "Execução local só aceita o host interno test-database."
+  test_db_password="$(printenv FITCONTROL_TEST_DB_PASSWORD || true)"
+  [[ -n "$test_db_password" && "$(printenv DB_PASSWORD || true)" == "$test_db_password" ]] || fail "Credencial local não corresponde ao serviço descartável."
+  GITHUB_RUN_ID="${GITHUB_RUN_ID:-$$}"
+  GITHUB_RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT:-1}"
+  [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]] || fail "Identificador local de restauração inválido."
+  export GITHUB_RUN_ID GITHUB_RUN_ATTEMPT
+fi
 
 DB_PORT="$(printenv DB_PORT)"
 DB_PASSWORD="$(printenv DB_PASSWORD)"
 DB_NAME="$(printenv DB_NAME)"
 DB_USER="$(printenv DB_USER)"
 DB_HOST="$(printenv DB_HOST)"
-RESTORE_DB="fitcontrol_restore_$(printenv GITHUB_RUN_ID)_$(printenv GITHUB_RUN_ATTEMPT)"
+RESTORE_DB="fitcontrol_restore_${GITHUB_RUN_ID:-$(printenv GITHUB_RUN_ID)}_${GITHUB_RUN_ATTEMPT:-$(printenv GITHUB_RUN_ATTEMPT)}"
 [[ "$RESTORE_DB" =~ ^[a-z0-9_]{1,64}$ ]] || fail "Nome do schema temporário inválido."
 
 export DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD MYSQL_PWD="$DB_PASSWORD"

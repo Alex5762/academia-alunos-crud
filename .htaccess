@@ -8,6 +8,11 @@
     Require all denied
 </Files>
 
+# Configuração e definição do ambiente Docker não são conteúdo público.
+<FilesMatch "^(Dockerfile|compose(\.test)?\.yaml)$">
+    Require all denied
+</FilesMatch>
+
 <FilesMatch "^\..*">
     Require all denied
 </FilesMatch>

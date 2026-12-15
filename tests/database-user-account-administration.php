@@ -6,7 +6,18 @@ if (PHP_SAPI !== 'cli') {
     exit('Recurso não encontrado.');
 }
 
-if (getenv('GITHUB_ACTIONS') !== 'true') {
+if (
+    getenv('GITHUB_ACTIONS') !== 'true' &&
+    !(
+        getenv('FITCONTROL_ALLOW_DISPOSABLE_DATABASE') === '1' &&
+        getenv('DB_HOST') === 'test-database' &&
+        getenv('DB_NAME') === 'academia_alunos' &&
+        getenv('DB_USER') === 'root' &&
+        getenv('FITCONTROL_TEST_DB_PASSWORD') !== false &&
+        getenv('FITCONTROL_TEST_DB_PASSWORD') !== '' &&
+        hash_equals((string) getenv('FITCONTROL_TEST_DB_PASSWORD'), (string) getenv('DB_PASSWORD'))
+    )
+) {
     fwrite(STDERR, "Este teste cria fixtures persistentes de auditoria e só pode rodar no banco efêmero do GitHub Actions.\n");
     exit(2);
 }
