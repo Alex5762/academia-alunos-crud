@@ -2,7 +2,7 @@
 
 ## Estado da execução
 
-Branch publicada: `feat/codespaces-docker`. Base: `37e0fc674b36dbcef9b6711259e7c96c1c5681e7`. HEAD publicado: `df73033f4e13f89f58aa27e30b3249c6f19e58cb` (seis commits da frente). PR #59 para `main`: https://github.com/Alex5762/academia-alunos-crud/pull/59 — aberta em rascunho, não mesclada. O executável Git está ausente neste container; a situação local foi inicialmente apurada lendo o índice v2 e comparando-o com a árvore do commit-base pela API do GitHub.
+Branch publicada: `feat/codespaces-docker`. Base: `37e0fc674b36dbcef9b6711259e7c96c1c5681e7`. O snapshot de implementação validado é `df73033f4e13f89f58aa27e30b3249c6f19e58cb`; commits documentais posteriores também passaram os workflows. PR #59 para `main`: https://github.com/Alex5762/academia-alunos-crud/pull/59 — aberta em rascunho, não mesclada. O executável Git está ausente neste container; a situação local foi inicialmente apurada lendo o índice v2 e comparando-o com a árvore do commit-base pela API do GitHub.
 
 Os 25 arquivos históricos da frente estavam staged no índice inicial e seus hashes coincidiam com o workspace; não havia diferenças unstaged nos rastreados naquele inventário. `.env` não constava no índice. As alterações foram publicadas na branch por API GitHub porque o executável Git não está instalado neste container. `.env` foi excluído dos commits e não foi lido.
 
