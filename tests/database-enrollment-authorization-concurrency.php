@@ -146,7 +146,9 @@ try {
         $pdo->beginTransaction();
 
         try {
-            $pdo->query('SELECT id FROM usuarios ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
+            $lockActor = $pdo->prepare('SELECT id FROM usuarios WHERE id = :id FOR UPDATE');
+            $lockActor->execute(['id' => $actorId]);
+            assertEnrollmentAuthorization($lockActor->fetchColumn() !== false, 'Ator da corrida não encontrado.');
             $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
             $process = proc_open(
                 [PHP_BINARY, __FILE__, '--worker', (string) $actorId, $permission, $readyFile, $probeTable],

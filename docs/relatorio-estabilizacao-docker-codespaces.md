@@ -20,6 +20,7 @@ Os 25 arquivos históricos da frente estão staged no índice; os hashes dos arq
 
 - `Dockerfile`: Git adicionado à lista de pacotes da imagem, para disponibilizá-lo de forma reproduzível após rebuild.
 - `tests/password-policy.php`: fixture Unicode passou a usar grafemas com marca combinante, cuja contagem é estável no PCRE disponível. A política de senha não foi alterada.
+- `tests/database-enrollment-authorization-concurrency.php`: fixture da corrida agora bloqueia somente a linha do ator que será revogado, em vez de bloquear uma varredura de todas as contas. A primeira validação GitHub repetiu timeout nesse caso de cancelamento; a nova fixture ainda precisa de CI verde.
 - `README.md`, `docs/guia-docker.md` e `docs/guia-codespaces.md`: requisitos Docker esclarecidos. A administração Compose e scripts dependentes do daemon devem rodar no host que controla o Compose; o terminal Codespaces atual não tem CLI/socket.
 - A configuração de usuário remoto foi mantida sem alteração nesta etapa porque a localização/permissões atuais do Codex CLI não permitem validar com segurança uma troca para UID 1000. O terminal continua root como limitação conhecida.
 
@@ -32,8 +33,10 @@ O relato do ambiente informa `academia_alunos` vazio e conexão PDO aprovada. Ne
 - **APROVADO:** lint PHP em todos os arquivos PHP do workspace, sem erros de sintaxe.
 - **APROVADO:** `database-configuration.php` — 18 verificações; `access-control.php`; `request-security-context.php`; `enrollment-interval.php` — 24 asserções; `enrollment-period-calculator.php` — 30 asserções; `enrollment-status.php` — 20 asserções; `finance-dashboard-status.php`; `finance-money-format.php`; `report-period.php` — 40 asserções.
 - **PARCIAL:** na primeira execução, `password-policy.php` falhou porque o PCRE 10.40 disponível conta a sequência de emojis do fixture como um grafema. O fixture foi corrigido sem alterar a política; a reexecução ainda está pendente neste relatório.
-- **PENDENTE:** instalação, migrations 006/016 isolada, Foundation, Bloco 03, Attendance, Finance, backup/restauração, proteção do webroot e testes Docker: não executados porque não existe Docker CLI/daemon nesta sessão.
-- **PENDENTE:** Compose config, workflow GitHub Actions, rebuild, validação de usuário não privilegiado, Git dentro da imagem e Codex após rebuild: ainda sem evidência de execução.
+- **APROVADO:** no primeiro workflow Docker, suites pure, installation, migrations 006/016 e Foundation passaram. A execução parou em Block 03 por timeout em `database-enrollment-authorization-concurrency.php` (`enrollments.cancel`). O rerun reproduziu o mesmo timeout; suites posteriores ficaram skipped.
+- **APROVADO:** GitHub Playwright E2E passou em Chromium, Firefox e WebKit. Foundation/CI passou após reexecução; Release Validation passou. Os jobs MySQL 8 e MariaDB concluídos passaram, exceto o teste de autorização concorrente de matrículas em MySQL, reexecutado para diagnóstico.
+- **PENDENTE:** Block 03 após o ajuste da fixture, Attendance, Finance, backup/restauração e ambas as execuções de proteção do webroot ainda precisam de uma execução completa do workflow Docker.
+- **PENDENTE:** instalação do banco persistente, rebuild, Git dentro da imagem, usuário não privilegiado e Codex após rebuild: ainda sem evidência local.
 
 ## Segurança e pendências
 
