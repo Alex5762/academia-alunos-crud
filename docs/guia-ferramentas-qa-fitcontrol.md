@@ -324,10 +324,10 @@ Opção 1: instalar o ZAP Desktop e configurar o endereço da aplicação de tes
 Opção 2: usar Docker em Linux, com a aplicação local já iniciada e acessível:
 
 ```bash
-docker run --rm -t \\
-  -v "$PWD:/zap/wrk/:rw" \\
-  --network host \\
-  ghcr.io/zaproxy/zaproxy:stable \\
+docker run --rm -t \
+  -v "$PWD:/zap/wrk/:rw" \
+  --network host \
+  ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t http://127.0.0.1:8080 -r zap-baseline.html
 ```
 
