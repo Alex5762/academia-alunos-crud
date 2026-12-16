@@ -14,24 +14,24 @@ A regra é não instalar ferramentas por instalar. Cada ferramenta deve cobrir u
 
 ## 2. Estado atual do repositório
 
-Na branch \`main\` consultada para esta documentação:
+Na branch `main` consultada para esta documentação:
 
 | Área | Estado observado |
 |---|---|
 | GitHub Actions | Já executa Foundation, testes PHP/shell, integrações HTTP, MySQL 8.0 e MariaDB 10.11. |
-| Playwright | Já existe um fluxo E2E próprio em \`tests/e2e-fitcontrol.mjs\`, executado em Chromium, Firefox e WebKit. |
-| Playwright Test Runner | Ainda não foi confirmado. O fluxo atual importa a biblioteca \`playwright\` diretamente e roda com \`node\`, não com \`npx playwright test\`. |
-| Dependências Node | O workflow instala Playwright 1.65.2 durante a execução; não há \`package.json\`/lockfile na raiz. |
+| Playwright | Já existe um fluxo E2E próprio em `tests/e2e-fitcontrol.mjs`, executado em Chromium, Firefox e WebKit. |
+| Playwright Test Runner | Ainda não foi confirmado. O fluxo atual importa a biblioteca `playwright` diretamente e roda com `node`, não com `npx playwright test`. |
+| Dependências Node | O workflow instala Playwright 1.65.2 durante a execução; não há `package.json`/lockfile na raiz. |
 | PHPUnit / PHPStan | Ainda não estão configurados como dependências do projeto. |
-| Composer Audit | Ainda não está configurado; não há \`composer.json\`/ \`composer.lock\` na raiz. |
+| Composer Audit | Ainda não está configurado; não há `composer.json`/ `composer.lock` na raiz. |
 | axe-core | Ainda não está integrado aos testes de navegador. |
 | Trivy / OWASP ZAP / k6 | Não fazem parte dos workflows atuais consultados. |
 
 Workflows existentes:
 
-- \`.github/workflows/ci.yml\`: validação de fundação, sintaxe e banco.
-- \`.github/workflows/playwright-e2e.yml\`: E2E em Chromium, Firefox e WebKit.
-- \`.github/workflows/release-validation.yml\`: encadeia Foundation e Playwright e publica o resumo.
+- `.github/workflows/ci.yml`: validação de fundação, sintaxe e banco.
+- `.github/workflows/playwright-e2e.yml`: E2E em Chromium, Firefox e WebKit.
+- `.github/workflows/release-validation.yml`: encadeia Foundation e Playwright e publica o resumo.
 
 **Importante:** a documentação não afirma que as ferramentas planejadas já estão instaladas ou aprovadas. A adoção será feita em mudanças isoladas, preservando os checks existentes.
 
@@ -44,7 +44,7 @@ Workflows existentes:
 | Playwright Test Agents | Planejar, gerar e auxiliar a manutenção de testes | Codex ou agente do VS Code | Os testes gerados rodam no CI; os agentes não precisam rodar em cada PR | Laboratório separado |
 | PHPUnit 11.5 | Testes unitários e de integração PHP | CLI no terminal integrado | Sim | Adotar após decidir gestão de dependências |
 | PHPStan | Análise estática de PHP | CLI no terminal integrado | Sim | Adotar gradualmente |
-| Composer Audit | Vulnerabilidades e políticas de dependências PHP | \`composer audit\` | Sim | Adotar quando houver Composer |
+| Composer Audit | Vulnerabilidades e políticas de dependências PHP | `composer audit` | Sim | Adotar quando houver Composer |
 | Trivy | Vulnerabilidades, segredos e configurações | CLI; extensão oficial opcional | Sim, via Action ou CLI | Adotar primeiro em modo informativo |
 | axe-core | Verificações automatizadas de acessibilidade | Integrado ao Playwright | Sim, dentro da suíte de navegador | Adotar com a integração Playwright |
 | OWASP ZAP Baseline | Análise dinâmica passiva da aplicação web | Desktop ou Docker | Sim; manual/agendado no início | Complementar |
@@ -54,11 +54,11 @@ Workflows existentes:
 
 Para trabalhar localmente no FitControl:
 
-- **PHP CLI 8.2 ou compatível**, com \`pdo_mysql\`. PHPUnit 11 requer PHP 8.2 e extensões \`ctype\`, \`dom\`, \`filter\`, \`json\`, \`libxml\`, \`mbstring\`, \`tokenizer\` e \`xmlwriter\`. A extensão \`phar\` é necessária se for usada a distribuição PHAR.
+- **PHP CLI 8.2 ou compatível**, com `pdo_mysql`. PHPUnit 11 requer PHP 8.2 e extensões `ctype`, `dom`, `filter`, `json`, `libxml`, `mbstring`, `tokenizer` e `xmlwriter`. A extensão `phar` é necessária se for usada a distribuição PHAR.
 - **Node.js 24**, para manter alinhamento com o workflow E2E atual. A extensão Playwright do VS Code também requer Node.js.
 - **Git** e o repositório clonado.
 - **Banco descartável MySQL/MariaDB** quando o teste exigir persistência.
-- **Composer**, somente quando decidirmos introduzir \`composer.json\` e \`composer.lock\` para dependências PHP de desenvolvimento.
+- **Composer**, somente quando decidirmos introduzir `composer.json` e `composer.lock` para dependências PHP de desenvolvimento.
 - **Docker**, para executar ZAP em container local. Se Docker/socket não estiver disponível dentro do Codespace, usar a execução no GitHub Actions ou a aplicação desktop do ZAP; não instalar Docker-in-Docker só para isso.
 
 As ferramentas listadas não exigem, por si só, conta paga nem chave de API. A exceção prática é o uso dos Playwright Test Agents com um agente de IA: o Playwright fornece as definições dos agentes, mas o uso do modelo/agente escolhido depende do acesso e dos limites do respectivo serviço.
@@ -79,30 +79,30 @@ A saída do Healer precisa de revisão humana. Um teste ignorado ou alterado nã
 
 ### O que já temos no FitControl
 
-O workflow \`playwright-e2e.yml\` instala Playwright 1.65.2, Node 24 e os navegadores Chromium, Firefox e WebKit. Em seguida executa:
+O workflow `playwright-e2e.yml` instala Playwright 1.65.2, Node 24 e os navegadores Chromium, Firefox e WebKit. Em seguida executa:
 
-\`\`\`bash
+```bash
 node tests/e2e-fitcontrol.mjs
-\`\`\`
+```
 
-O teste atual usa a API de baixo nível do pacote \`playwright\`. Ele **não é ainda** uma suíte configurada com o runner \`@playwright/test\`.
+O teste atual usa a API de baixo nível do pacote `playwright`. Ele **não é ainda** uma suíte configurada com o runner `@playwright/test`.
 
 ### Executar o fluxo atual localmente
 
 Com a aplicação iniciada em ambiente local e banco descartável preparado:
 
-\`\`\`bash
+```bash
 npm install --ignore-scripts --no-save --no-package-lock playwright@1.65.2
 npx playwright install chromium firefox webkit
 BASE_URL=http://127.0.0.1:8080 node tests/e2e-fitcontrol.mjs
-\`\`\`
+```
 
 No PowerShell:
 
-\`\`\`powershell
+```powershell
 $env:BASE_URL = "http://127.0.0.1:8080"
 node tests/e2e-fitcontrol.mjs
-\`\`\`
+```
 
 O segredo de teste/provisionamento deve ser fornecido apenas pelo ambiente isolado e pelas variáveis esperadas pelo script. Não incluir senhas em arquivos versionados, argumentos persistentes ou logs.
 
@@ -111,24 +111,24 @@ O segredo de teste/provisionamento deve ser fornecido apenas pelo ambiente isola
 Instalar **Playwright Test for VS Code**, da Microsoft:
 
 - Marketplace: https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright
-- ID: \`ms-playwright.playwright\`
+- ID: `ms-playwright.playwright`
 - Recursos: explorar testes, executar, depurar e visualizar resultados no editor.
 
-A extensão é mais útil quando o projeto usa o runner \`@playwright/test\`. O script atual \`tests/e2e-fitcontrol.mjs\` é executado diretamente com Node e pode não aparecer no Test Explorer como um teste Playwright Test.
+A extensão é mais útil quando o projeto usa o runner `@playwright/test`. O script atual `tests/e2e-fitcontrol.mjs` é executado diretamente com Node e pode não aparecer no Test Explorer como um teste Playwright Test.
 
 ### Habilitar Test Agents
 
-Fazer isso em branch de laboratório, depois de decidir a migração gradual para \`@playwright/test\` e adicionar uma configuração persistente do Playwright. A documentação oficial apresenta:
+Fazer isso em branch de laboratório, depois de decidir a migração gradual para `@playwright/test` e adicionar uma configuração persistente do Playwright. A documentação oficial apresenta:
 
-\`\`\`bash
+```bash
 npx playwright init-agents --loop=codex
-\`\`\`
+```
 
 Ou, para integração com o fluxo de agente do VS Code:
 
-\`\`\`bash
+```bash
 npx playwright init-agents --loop=vscode
-\`\`\`
+```
 
 O comando gera definições e convenções dos agentes no repositório. A documentação do Playwright indica VS Code 1.105 ou superior para a experiência agentic no VS Code. Regenerar as definições quando a versão do Playwright for atualizada.
 
@@ -152,25 +152,25 @@ O projeto usa PHP 8.2. PHPUnit 11 requer PHP 8.2; PHPUnit 12 requer PHP 8.3, por
 
 ### Instalação recomendada, se adotarmos Composer
 
-O repositório ainda não possui \`composer.json\` e \`composer.lock\` na raiz. A instalação abaixo cria esses arquivos e adiciona uma dependência de desenvolvimento; por isso, deve ser feita em branch própria e revisada:
+O repositório ainda não possui `composer.json` e `composer.lock` na raiz. A instalação abaixo cria esses arquivos e adiciona uma dependência de desenvolvimento; por isso, deve ser feita em branch própria e revisada:
 
-\`\`\`bash
+```bash
 composer require --dev 'phpunit/phpunit:^11.5'
-\`\`\`
+```
 
 Executar:
 
-\`\`\`bash
+```bash
 vendor/bin/phpunit
-\`\`\`
+```
 
-Alternativamente, PHPUnit pode ser mantido como PHAR versionado em \`tools/\`; nesse caso, fixar uma versão específica e verificar o SHA-256 publicado pelo projeto antes de usar. Não instalar PHPUnit globalmente nem expor \`vendor/\` ou \`tools/\` no webroot.
+Alternativamente, PHPUnit pode ser mantido como PHAR versionado em `tools/`; nesse caso, fixar uma versão específica e verificar o SHA-256 publicado pelo projeto antes de usar. Não instalar PHPUnit globalmente nem expor `vendor/` ou `tools/` no webroot.
 
 ### VS Code e CI
 
 Não é necessária extensão para executar PHPUnit. Usar o terminal integrado do VS Code. Uma extensão de Test Explorer é opcional e só deve ser escolhida depois de confirmar compatibilidade com a versão/configuração do PHPUnit.
 
-No GitHub Actions, instalar PHP 8.2, instalar as dependências de desenvolvimento e executar \`vendor/bin/phpunit\`. O job deve usar o mesmo lockfile do ambiente local.
+No GitHub Actions, instalar PHP 8.2, instalar as dependências de desenvolvimento e executar `vendor/bin/phpunit`. O job deve usar o mesmo lockfile do ambiente local.
 
 Referência: https://docs.phpunit.de/en/11.5/installation.html
 
@@ -184,29 +184,29 @@ Analisa o código PHP sem executar a aplicação. Pode apontar tipos incompatív
 
 A forma recomendada é como dependência de desenvolvimento do Composer:
 
-\`\`\`bash
+```bash
 composer require --dev phpstan/phpstan
-\`\`\`
+```
 
 Primeira análise exploratória:
 
-\`\`\`bash
+```bash
 vendor/bin/phpstan analyse --level=0 .
-\`\`\`
+```
 
-Depois, criar um \`phpstan.neon\` com os caminhos reais do projeto, excluir diretórios gerados como \`vendor/\` e definir o nível adotado. Começar com uma linha de base realista e aumentar o rigor gradualmente; não bloquear a PR com centenas de apontamentos legados sem triagem.
+Depois, criar um `phpstan.neon` com os caminhos reais do projeto, excluir diretórios gerados como `vendor/` e definir o nível adotado. Começar com uma linha de base realista e aumentar o rigor gradualmente; não bloquear a PR com centenas de apontamentos legados sem triagem.
 
 Gerar uma baseline, quando necessário:
 
-\`\`\`bash
+```bash
 vendor/bin/phpstan analyse --generate-baseline
-\`\`\`
+```
 
 ### VS Code e CI
 
 Não é necessária uma extensão para executar PHPStan. Executar no terminal integrado; o VS Code pode mostrar os resultados do comando/diagnósticos, mas o resultado autoritativo deve ser o CLI no CI.
 
-No GitHub Actions, usar a versão travada pelo \`composer.lock\` e executar o mesmo comando usado localmente.
+No GitHub Actions, usar a versão travada pelo `composer.lock` e executar o mesmo comando usado localmente.
 
 Referência: https://phpstan.org/user-guide/getting-started
 
@@ -218,20 +218,20 @@ Referência: https://phpstan.org/user-guide/getting-started
 
 ### Pré-requisito no FitControl
 
-Ainda não há \`composer.json\` nem \`composer.lock\` na raiz. O comando só terá cobertura útil depois que o projeto passar a manter suas dependências PHP com Composer e versionar o lockfile.
+Ainda não há `composer.json` nem `composer.lock` na raiz. O comando só terá cobertura útil depois que o projeto passar a manter suas dependências PHP com Composer e versionar o lockfile.
 
 Com o lockfile presente:
 
-\`\`\`bash
+```bash
 composer validate
 composer audit --locked
-\`\`\`
+```
 
 O comando deve rodar localmente e no CI. Um resultado sem alertas significa que não foram encontrados avisos nas fontes consultadas naquele momento; não garante ausência de vulnerabilidades desconhecidas.
 
 ### VS Code e CI
 
-Não precisa de extensão do VS Code. Usar o terminal integrado. No GitHub Actions, instalar a versão de Composer escolhida, instalar dependências quando necessário e executar \`composer audit --locked\`.
+Não precisa de extensão do VS Code. Usar o terminal integrado. No GitHub Actions, instalar a versão de Composer escolhida, instalar dependências quando necessário e executar `composer audit --locked`.
 
 Referência: https://getcomposer.org/doc/03-cli.md#audit
 
@@ -250,15 +250,15 @@ Instalar o binário Trivy para o sistema operacional ou usar a extensão oficial
 
 Comando inicial, em modo de relatório:
 
-\`\`\`bash
+```bash
 trivy fs --scanners vuln,misconfig,secret .
-\`\`\`
+```
 
 Para imagem Docker, quando existir uma imagem construída:
 
-\`\`\`bash
+```bash
 trivy image nome-da-imagem:tag
-\`\`\`
+```
 
 O scan de dependências depende de arquivos de manifesto/lock suportados. Como a raiz do FitControl ainda não mantém Composer ou npm lockfile, a cobertura de vulnerabilidades de bibliotecas será limitada até adotarmos esses manifestos. O scan de segredos e configurações continua útil.
 
@@ -284,13 +284,13 @@ Faz verificações automatizadas de acessibilidade, como nomes acessíveis, uso 
 
 Após criarmos o manifesto Node e padronizarmos a suíte Playwright, adicionar:
 
-\`\`\`bash
+```bash
 npm install --save-dev @axe-core/playwright
-\`\`\`
+```
 
-Exemplo para uma suíte baseada em \`@playwright/test\`:
+Exemplo para uma suíte baseada em `@playwright/test`:
 
-\`\`\`javascript
+```javascript
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -301,7 +301,7 @@ test("página não apresenta violações automatizadas", async ({ page }) => {
 
   expect(results.violations).toEqual([]);
 });
-\`\`\`
+```
 
 O exemplo é um ponto de partida; será necessário escolher as páginas, estados autenticados e componentes que representam os fluxos críticos.
 
@@ -323,19 +323,19 @@ Opção 1: instalar o ZAP Desktop e configurar o endereço da aplicação de tes
 
 Opção 2: usar Docker em Linux, com a aplicação local já iniciada e acessível:
 
-\`\`\`bash
+```bash
 docker run --rm -t \\
   -v "$PWD:/zap/wrk/:rw" \\
   --network host \\
   ghcr.io/zaproxy/zaproxy:stable \\
   zap-baseline.py -t http://127.0.0.1:8080 -r zap-baseline.html
-\`\`\`
+```
 
 No Docker Desktop para Windows/macOS, a forma de acessar a aplicação do host é diferente; usar o endereço de host documentado para essa plataforma. Se o Codespace não disponibilizar Docker, executar o scan no runner do GitHub Actions ou usar o ZAP Desktop fora dele.
 
 ### GitHub Actions
 
-Começar com workflow separado, manual (\`workflow_dispatch\`) ou agendado. Guardar o relatório como artifact com retenção curta. Revisar alertas e estabelecer uma baseline antes de tornar o job bloqueante.
+Começar com workflow separado, manual (`workflow_dispatch`) ou agendado. Guardar o relatório como artifact com retenção curta. Revisar alertas e estabelecer uma baseline antes de tornar o job bloqueante.
 
 O Full Scan executa análise ativa. Usá-lo apenas contra ambiente descartável ou alvo próprio explicitamente autorizado; nunca apontar scans ativos para sistemas de terceiros ou produção sem autorização formal.
 
@@ -356,11 +356,11 @@ Instalar o CLI conforme o sistema operacional:
 
 - https://grafana.com/docs/k6/latest/set-up/install-k6/
 
-Criar scripts versionados, por exemplo em \`tests/performance/\`, e executar:
+Criar scripts versionados, por exemplo em `tests/performance/`, e executar:
 
-\`\`\`bash
+```bash
 k6 run tests/performance/smoke.js
-\`\`\`
+```
 
 Começar com carga pequena e ambiente isolado. Definir metas (por exemplo, limites de latência e taxa de erro) antes de interpretar o resultado. Não executar carga alta contra produção ou serviços externos sem autorização e janela combinada.
 
@@ -379,10 +379,10 @@ As extensões melhoram a experiência no editor; elas não substituem o comando 
 
 | Extensão | ID | Uso | Obrigatória? |
 |---|---|---|---|
-| Playwright Test for VS Code | \`ms-playwright.playwright\` | Explorar, executar e depurar testes Playwright Test | Não; recomendada se adotarmos o runner |
-| Aqua Trivy | \`AquaSecurityOfficial.trivy-vulnerability-scanner\` | Visualizar achados Trivy no editor; requer binário Trivy | Não |
-| PHP Intelephense | \`bmewburn.vscode-intelephense-client\` | IntelliSense e diagnósticos PHP; recursos básicos gratuitos e opções premium pagas | Não; útil no desenvolvimento |
-| SonarQube for IDE | \`sonarsource.sonarlint-vscode\` | Feedback local de regras de qualidade e segurança | Não; complementar à análise já existente |
+| Playwright Test for VS Code | `ms-playwright.playwright` | Explorar, executar e depurar testes Playwright Test | Não; recomendada se adotarmos o runner |
+| Aqua Trivy | `AquaSecurityOfficial.trivy-vulnerability-scanner` | Visualizar achados Trivy no editor; requer binário Trivy | Não |
+| PHP Intelephense | `bmewburn.vscode-intelephense-client` | IntelliSense e diagnósticos PHP; recursos básicos gratuitos e opções premium pagas | Não; útil no desenvolvimento |
+| SonarQube for IDE | `sonarsource.sonarlint-vscode` | Feedback local de regras de qualidade e segurança | Não; complementar à análise já existente |
 
 Não precisamos de extensão específica para PHPUnit, PHPStan, Composer Audit, axe-core, ZAP ou k6. Todos podem ser executados pelo terminal integrado e automatizados no GitHub Actions.
 
@@ -390,8 +390,8 @@ Não precisamos de extensão específica para PHPUnit, PHPStan, Composer Audit, 
 
 | Camada | Frequência inicial | Como integrar |
 |---|---|---|
-| Foundation atual | Cada PR / eventos configurados | Manter \`ci.yml\` |
-| E2E atual | Cada PR / eventos configurados | Manter \`playwright-e2e.yml\` |
+| Foundation atual | Cada PR / eventos configurados | Manter `ci.yml` |
+| E2E atual | Cada PR / eventos configurados | Manter `playwright-e2e.yml` |
 | PHPUnit | Cada PR, depois da adoção | Job PHP separado |
 | PHPStan | Cada PR, depois da linha de base | Job PHP separado |
 | Composer Audit | Cada PR, quando houver lockfile | Job Composer separado |
@@ -411,7 +411,7 @@ Documentação: https://docs.github.com/en/billing/concepts/product-billing/gith
 ## 15. Ordem de adoção
 
 1. **Preservar e entender a suíte atual:** corrigir e estabilizar os fluxos Playwright existentes nos três navegadores.
-2. **Laboratório Playwright Test Agents:** avaliar o runner \`@playwright/test\` e os agentes em branch separada, sem substituir o fluxo atual antes da comparação.
+2. **Laboratório Playwright Test Agents:** avaliar o runner `@playwright/test` e os agentes em branch separada, sem substituir o fluxo atual antes da comparação.
 3. **Decidir a gestão de dependências PHP:** introduzir Composer de forma explícita; depois adicionar PHPUnit 11.5, PHPStan e Composer Audit.
 4. **Adicionar Trivy:** começar com relatórios informativos, triagem e política de exceções documentada.
 5. **Adicionar axe-core:** executar nas telas e estados prioritários junto com Playwright.
