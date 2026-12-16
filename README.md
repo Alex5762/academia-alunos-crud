@@ -35,6 +35,12 @@ Evidências pós-merge da base atual (`002f72bdaaecbba34bb3c3c75154b7713c1b43b6`
 
 **Limite:** esses testes não configuram backup externo, retenção, alertas, restauração em host separado, HTTPS/proxy real nem aceite operacional de banco persistente. Consulte a seção 44 da matriz de rastreabilidade para o plano de fechamento e as pendências externas.
 
+## Ferramentas de QA e como utilizá-las
+
+O guia operacional documenta as ferramentas gratuitas adotadas ou planejadas para validação, seus pré-requisitos, comandos locais, uso no VS Code e integração ao GitHub Actions: [`docs/guia-ferramentas-qa-fitcontrol.md`](docs/guia-ferramentas-qa-fitcontrol.md).
+
+**Nota:** o guia diferencia ferramentas já presentes nos workflows das adoções futuras. Não instalar dependências ou adicionar jobs novos sem seguir a ordem de adoção e revisar os impactos descritos no documento.
+
 ## Homologação de referência — VM Muse
 
 A VM Muse é o ambiente de referência para a homologação atual do FitControl. **XAMPP no notebook não é requisito.**
