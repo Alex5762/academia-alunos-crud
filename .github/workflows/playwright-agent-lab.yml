@@ -103,7 +103,13 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const path = '.vscode/mcp.json';
-          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          let config = { servers: {}, inputs: [] };
+          try {
+            config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          } catch (error) {
+            if (error.code !== 'ENOENT')
+              throw error;
+          }
           config.servers ??= {};
           config.servers['playwright-test'] = {
             type: 'stdio',
@@ -114,11 +120,12 @@ jobs:
               '--config=tests/agent-lab/playwright.config.ts'
             ]
           };
-          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\\n');
+          fs.mkdirSync('.vscode', { recursive: true });
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
           const verified = JSON.parse(fs.readFileSync(path, 'utf8'));
           if (verified.servers['playwright-test'].args[1] !== 'run-test-mcp-server')
             throw new Error('Configuração MCP Playwright inválida.');
-          console.log('Planner, Generator e Healer gerados e configuração MCP validada.');
+          console.log('Planner, Generator e Healer gerados; configuração MCP local validada.');
           NODE
 
       - name: Upload generated agent definitions
