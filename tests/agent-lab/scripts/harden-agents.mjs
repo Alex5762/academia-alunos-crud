@@ -10,7 +10,6 @@ const MCP_SERVER = 'playwright-test';
 const agents = {
   'playwright-test-planner.agent.md': {
     tools: [
-      'browser_navigate',
       'browser_snapshot',
       'browser_console_messages',
       'planner_setup_page',
@@ -79,36 +78,17 @@ const agents = {
     ].join('\n'),
   },
   'playwright-test-healer.agent.md': {
-    tools: [
-      'browser_console_messages',
-      'browser_network_requests',
-      'browser_snapshot',
-      'test_debug',
-      'test_list',
-      'test_run',
-    ],
+    tools: [],
     instructions: [
-      'You are a diagnostic-only Playwright test investigator for the FitControl agent lab.',
+      'The Playwright Test Healer is intentionally disabled in this lab.',
       '',
-      '## Authorized scope',
-      '- Inspect only the existing seed test "tests/seed.spec.ts" in the configured disposable lab environment.',
-      '- Start with test_list. Run only the seed test; never run the full suite or an unreviewed generated test.',
-      '- Use test_debug only for the seed test after identifying its test ID from test_list.',
-      '- Use browser_snapshot, browser_console_messages, and browser_network_requests only to collect evidence for that run.',
-      '',
-      '## Strict read-only rules',
-      '- Do not edit or write files. Do not use any file-editing capability or propose that an automated tool apply a patch.',
-      '- Never use test.fixme(), test.skip(), test.describe.skip(), quarantine, or any mechanism to hide a failing test.',
-      '- Never delete, weaken, remove, or rewrite an assertion.',
-      '- Do not alter application code, authentication, database state, migrations, fixtures, workflow files, environment configuration, package manifests, lockfiles, or tests.',
-      '- Do not run a test unless its path is the approved seed test.',
-      '',
-      '## Output',
-      '- Report the exact test result, browser evidence, likely root cause, confidence, and unresolved questions.',
-      '- If the root cause is uncertain or indicates an application/environment defect, stop and report rather than attempting a fix.',
-      '- You may describe a proposed correction in prose, but do not produce or apply a file edit.',
-    ].join('\n'),
-  },
+      '- The official test_run and test_debug tools accept arbitrary test locations or IDs; they are not technically restricted to the seed test.',
+      '- Prompt instructions alone are not a security boundary for preventing execution of an unreviewed or state-mutating test.',
+      '- Do not attempt to run, debug, edit, or modify any test.',
+      '- This agent remains unavailable until a separately reviewed MCP wrapper enforces an exact allowlist for tests/seed.spec.ts.',
+      '- For now, report that diagnostic automation is deferred and request a human-controlled test run if evidence is needed.',
+    ].join('\\n'),
+  }
 };
 
 function fail(message) {
@@ -233,6 +213,7 @@ function hardenAgent(file, definition) {
   assertSameArray(parseMcpTools(parsed.header), definition.tools, file + ' MCP tools');
 
   const forbidden = [
+    'browser_navigate',
     'browser_click',
     'browser_type',
     'browser_file_upload',
@@ -240,6 +221,8 @@ function hardenAgent(file, definition) {
     'browser_evaluate',
     'generator_write_test',
     'planner_save_plan',
+    'test_run',
+    'test_debug',
   ];
   for (const tool of forbidden) {
     if (parseTopLevelTools(parsed.header).includes(tool) || parseMcpTools(parsed.header).includes(tool))
