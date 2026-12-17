@@ -21,7 +21,7 @@ const agents = {
       '## Authorized scope',
       '- Inspect only anonymous access and the public login page on the configured local BASE_URL origin.',
       '- Begin by invoking planner_setup_page once with project "chromium" and seed file "tests/seed.spec.ts".',
-      '- Inspect the resulting page with browser_snapshot only; the planner has no navigation tool in this lab.'
+      '- Inspect the resulting page with browser_snapshot only; the planner has no navigation tool in this lab.',
       '- Use browser_console_messages only to identify browser errors relevant to this page.',
       '- Do not click, type, press keys, submit forms, upload files, authenticate, execute browser code, or interact with controls.',
       '- Do not inspect hidden application state, enumerate accounts, or navigate to unrelated paths or external origins.',
@@ -57,8 +57,8 @@ const agents = {
       '## Authorized scope',
       '- Work only from a human-approved plan for anonymous access and the public login page.',
       '- Begin with generator_setup_page, passing the approved plan and seed file "tests/seed.spec.ts".',
-      '- Inspect only the page prepared by generator_setup_page; the generator has no navigation tool in this lab.'
-      '- Use navigation and visibility/value verification tools only. Never click, type, submit, authenticate, upload files, or execute browser code.',
+      '- Inspect only the page prepared by generator_setup_page; the generator has no navigation tool in this lab.',
+      '- Use visibility/value verification tools only. Never click, type, submit, authenticate, upload files, or execute browser code.',
       '- Do not infer workflows or tests beyond the approved plan and observed page.',
       '',
       '## Test proposal',
@@ -134,15 +134,16 @@ function buildMcpBlock(toolNames) {
     '      - ' + CLI,
     '      - run-test-mcp-server',
     '      - --config=' + CONFIG,
-    '    tools:',
-    ...toolNames.map(name => '      - ' + name),
+    ...(toolNames.length ? ['    tools:', ...toolNames.map(name => '      - ' + name)] : ['    tools: []']),
   ];
 }
 
 function parseTopLevelTools(header) {
-  const start = header.findIndex(line => line.trim() === 'tools:');
+  const start = header.findIndex(line => line.trim() === 'tools:' || line.trim() === 'tools: []');
   if (start < 0)
     throw new Error('Lista de ferramentas do agente ausente.');
+  if (header[start].trim() === 'tools: []')
+    return [];
   const result = [];
   for (let i = start + 1; i < header.length && /^  - /.test(header[i]); i++) {
     const match = header[i].match(/^  - "playwright-test\/([^"]+)"$/);
@@ -155,9 +156,11 @@ function parseTopLevelTools(header) {
 
 function parseMcpTools(header) {
   const start = header.findIndex(line => line.trim() === 'mcp-servers:');
-  const toolsIndex = header.findIndex((line, index) => index > start && line.trim() === 'tools:');
+  const toolsIndex = header.findIndex((line, index) => index > start && (line.trim() === 'tools:' || line.trim() === 'tools: []'));
   if (start < 0 || toolsIndex < 0)
     throw new Error('Lista MCP de ferramentas ausente.');
+  if (header[toolsIndex].trim() === 'tools: []')
+    return [];
   const result = [];
   for (let i = toolsIndex + 1; i < header.length && /^      - /.test(header[i]); i++)
     result.push(header[i].trim().slice(2));
@@ -211,7 +214,6 @@ function hardenAgent(file, definition) {
   assertSameArray(parseMcpTools(parsed.header), definition.tools, file + ' MCP tools');
 
   const forbidden = [
-    'browser_navigate',
     'browser_navigate',
     'browser_click',
     'browser_type',
