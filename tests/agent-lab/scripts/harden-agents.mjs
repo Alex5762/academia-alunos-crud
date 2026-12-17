@@ -21,7 +21,7 @@ const agents = {
       '## Authorized scope',
       '- Inspect only anonymous access and the public login page on the configured local BASE_URL origin.',
       '- Begin by invoking planner_setup_page once with project "chromium" and seed file "tests/seed.spec.ts".',
-      '- Inspect the resulting page with browser_snapshot. Use browser_navigate only for paths on the same configured origin.',
+      '- Inspect the resulting page with browser_snapshot only; the planner has no navigation tool in this lab.'
       '- Use browser_console_messages only to identify browser errors relevant to this page.',
       '- Do not click, type, press keys, submit forms, upload files, authenticate, execute browser code, or interact with controls.',
       '- Do not inspect hidden application state, enumerate accounts, or navigate to unrelated paths or external origins.',
@@ -42,7 +42,6 @@ const agents = {
   },
   'playwright-test-generator.agent.md': {
     tools: [
-      'browser_navigate',
       'browser_snapshot',
       'browser_wait_for',
       'browser_verify_element_visible',
@@ -58,7 +57,7 @@ const agents = {
       '## Authorized scope',
       '- Work only from a human-approved plan for anonymous access and the public login page.',
       '- Begin with generator_setup_page, passing the approved plan and seed file "tests/seed.spec.ts".',
-      '- Inspect only the page on the configured local BASE_URL origin.',
+      '- Inspect only the page prepared by generator_setup_page; the generator has no navigation tool in this lab.'
       '- Use navigation and visibility/value verification tools only. Never click, type, submit, authenticate, upload files, or execute browser code.',
       '- Do not infer workflows or tests beyond the approved plan and observed page.',
       '',
@@ -189,10 +188,9 @@ function hardenAgent(file, definition) {
   if (modelIndex < 0)
     throw new Error('Campo model ausente: ' + file);
 
-  const scopedTools = [
-    'tools:',
-    ...definition.tools.map(tool => '  - "playwright-test/' + tool + '"'),
-  ];
+  const scopedTools = definition.tools.length
+    ? ['tools:', ...definition.tools.map(tool => '  - "playwright-test/' + tool + '"')]
+    : ['tools: []'];
   baseHeader.splice(modelIndex, 0, ...scopedTools);
 
   const hardened = [
@@ -213,6 +211,7 @@ function hardenAgent(file, definition) {
   assertSameArray(parseMcpTools(parsed.header), definition.tools, file + ' MCP tools');
 
   const forbidden = [
+    'browser_navigate',
     'browser_navigate',
     'browser_click',
     'browser_type',
