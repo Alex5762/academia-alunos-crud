@@ -1,0 +1,101 @@
+name: Playwright Agent Lab
+
+on:
+  push:
+    branches: [lab/playwright-test-agents]
+    paths:
+      - "tests/agent-lab/**"
+      - ".github/workflows/playwright-agent-lab.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/agent-lab/**"
+      - ".github/workflows/playwright-agent-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-agent-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seed-test:
+    name: Seed test (Chromium, isolated DB)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      database:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+          MYSQL_DATABASE: fitcontrol_agent_lab
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install isolated Playwright Test dependency
+        working-directory: tests/agent-lab
+        run: npm install --ignore-scripts
+
+      - name: Install Chromium
+        working-directory: tests/agent-lab
+        run: npx playwright install --with-deps chromium
+
+      - name: Start FitControl against an empty disposable database
+        env:
+          APP_ENV: test
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: fitcontrol_agent_lab
+          DB_USER: root
+          DB_PASSWORD: "${{ github.run_id }}-${{ github.run_attempt }}"
+          BASE_URL: http://127.0.0.1:8080
+        run: |
+          set -Eeuo pipefail
+          php -S 127.0.0.1:8080 -t . > /tmp/fitcontrol-agent-lab-php.log 2>&1 &
+          echo "$!" > /tmp/fitcontrol-agent-lab-php.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$BASE_URL/login.php" >/dev/null; then
+              echo "FitControl respondeu em $BASE_URL."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/fitcontrol-agent-lab-php.log
+          echo "O servidor PHP não ficou pronto." >&2
+          exit 1
+
+      - name: Run isolated seed test
+        working-directory: tests/agent-lab
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          CI: "true"
+        run: npm test
+
+      - name: Stop PHP server
+        if: always()
+        run: |
+          if [ -f /tmp/fitcontrol-agent-lab-php.pid ]; then
+            kill "$(cat /tmp/fitcontrol-agent-lab-php.pid)" 2>/dev/null || true
+          fi
