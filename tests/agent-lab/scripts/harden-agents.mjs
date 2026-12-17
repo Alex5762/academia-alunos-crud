@@ -86,7 +86,7 @@ const agents = {
       '- Do not attempt to run, debug, edit, or modify any test.',
       '- This agent remains unavailable until a separately reviewed MCP wrapper enforces an exact allowlist for tests/seed.spec.ts.',
       '- For now, report that diagnostic automation is deferred and request a human-controlled test run if evidence is needed.',
-    ].join('\\n'),
+    ].join('\n'),
   }
 };
 
