@@ -56,7 +56,7 @@ jobs:
 
       - name: Install isolated Playwright Test dependency
         working-directory: tests/agent-lab
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
 
       - name: Install Chromium
         working-directory: tests/agent-lab
