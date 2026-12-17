@@ -93,6 +93,45 @@ jobs:
           CI: "true"
         run: npm test
 
+      - name: Generate Playwright Test agent definitions
+        run: |
+          set -Eeuo pipefail
+          node tests/agent-lab/node_modules/@playwright/test/cli.js init-agents --loop=vscode --config=tests/agent-lab/playwright.config.ts
+          test -s .github/agents/playwright-test-planner.agent.md
+          test -s .github/agents/playwright-test-generator.agent.md
+          test -s .github/agents/playwright-test-healer.agent.md
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = '.vscode/mcp.json';
+          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          config.servers ??= {};
+          config.servers['playwright-test'] = {
+            type: 'stdio',
+            command: 'node',
+            args: [
+              'tests/agent-lab/node_modules/@playwright/test/cli.js',
+              'run-test-mcp-server',
+              '--config=tests/agent-lab/playwright.config.ts'
+            ]
+          };
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\\n');
+          const verified = JSON.parse(fs.readFileSync(path, 'utf8'));
+          if (verified.servers['playwright-test'].args[1] !== 'run-test-mcp-server')
+            throw new Error('Configuração MCP Playwright inválida.');
+          console.log('Planner, Generator e Healer gerados e configuração MCP validada.');
+          NODE
+
+      - name: Upload generated agent definitions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fitcontrol-playwright-agent-definitions
+          path: |
+            .github/agents/*.agent.md
+            .vscode/mcp.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Stop PHP server
         if: always()
         run: |
