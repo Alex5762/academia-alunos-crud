@@ -93,110 +93,14 @@ jobs:
           CI: "true"
         run: npm test
 
-      - name: Generate Playwright Test agent definitions
+      - name: Generate and harden Playwright Test agent definitions
         run: |
           set -Eeuo pipefail
           node tests/agent-lab/node_modules/@playwright/test/cli.js init-agents --loop=vscode --config=tests/agent-lab/playwright.config.ts
+          node tests/agent-lab/scripts/harden-agents.mjs
           test -s .github/agents/playwright-test-planner.agent.md
           test -s .github/agents/playwright-test-generator.agent.md
           test -s .github/agents/playwright-test-healer.agent.md
-          node <<'NODE'
-          const fs = require('node:fs');
-
-          const mcpYaml = [
-            'mcp-servers:',
-            '  playwright-test:',
-            '    type: stdio',
-            '    command: node',
-            '    args:',
-            '      - tests/agent-lab/node_modules/@playwright/test/cli.js',
-            '      - run-test-mcp-server',
-            '      - --config=tests/agent-lab/playwright.config.ts',
-            '    tools:',
-            '      - "*"'
-          ].join('\n');
-
-          const policies = {
-            'playwright-test-planner.agent.md': [
-              '## FitControl lab scope and safety',
-              '- For the first planning session, explore only anonymous access and the public login screen.',
-              '- Do not authenticate, submit the login form, or attempt account discovery.',
-              '- Do not create, edit, delete, activate, cancel, or otherwise mutate application data.',
-              '- Save the first plan to specs/agent-lab/anonymous-access.md.',
-              '- Do not infer authenticated workflows from the login screen; list them as out of scope.'
-            ].join('\n'),
-            'playwright-test-generator.agent.md': [
-              '## FitControl lab constraints',
-              '- For this lab, generate tests only for the anonymous/public login scope described in the plan.',
-              '- Write new specifications only under tests/agent-lab/tests/generated/.',
-              '- Never overwrite seed.spec.ts, the Playwright configuration, workflow files, application code, migrations, or database fixtures.',
-              '- Do not submit forms or perform actions that mutate application state.',
-              '- Preserve all assertions from the approved test plan; do not silently weaken expected behavior.'
-            ].join('\n'),
-            'playwright-test-healer.agent.md': [
-              '## FitControl lab safeguards — override generic remediation suggestions above',
-              '- Never use test.fixme(), test.skip(), test.describe.skip(), quarantine, or any other mechanism to hide a failing test.',
-              '- Never delete, disable, weaken, remove, or rewrite an assertion merely to make the test pass.',
-              '- Never edit application code, authentication logic, database code, migrations, fixtures, workflow files, or environment configuration.',
-              '- Only propose or edit a test file under tests/agent-lab/tests/generated/, and only when the root cause is demonstrably test-specific.',
-              '- If the failure reveals an application defect, environment defect, missing prerequisite, or uncertain root cause, stop and report evidence instead of changing the test.',
-              '- A fix is not complete until the same test is rerun and passes without skipped assertions or test suppression.'
-            ].join('\n')
-          };
-
-          for (const [file, policy] of Object.entries(policies)) {
-            const agentPath = '.github/agents/' + file;
-            let source = fs.readFileSync(agentPath, 'utf8');
-            const closingFrontmatter = source.indexOf('\n---\n', 4);
-            if (closingFrontmatter < 0)
-              throw new Error('Frontmatter ausente ou inválido: ' + agentPath);
-
-            let header = source.slice(4, closingFrontmatter);
-            const mcpStart = header.indexOf('\nmcp-servers:');
-            if (mcpStart < 0)
-              throw new Error('Bloco mcp-servers ausente: ' + agentPath);
-
-            header = header.slice(0, mcpStart);
-            const body = source.slice(closingFrontmatter + 5).trimEnd();
-            source = '---\n' + header + '\n' + mcpYaml + '\n---\n' + body + '\n\n' + policy + '\n';
-            fs.writeFileSync(agentPath, source);
-
-            if (!source.includes('command: node') || source.includes('command: npx'))
-              throw new Error('MCP não isolado corretamente: ' + agentPath);
-          }
-
-          const mcpPath = '.vscode/mcp.json';
-          let config = { servers: {}, inputs: [] };
-          try {
-            config = JSON.parse(fs.readFileSync(mcpPath, 'utf8'));
-          } catch (error) {
-            if (error.code !== 'ENOENT')
-              throw error;
-          }
-          config.servers ??= {};
-          config.servers['playwright-test'] = {
-            type: 'stdio',
-            command: 'node',
-            args: [
-              'tests/agent-lab/node_modules/@playwright/test/cli.js',
-              'run-test-mcp-server',
-              '--config=tests/agent-lab/playwright.config.ts'
-            ]
-          };
-          fs.mkdirSync('.vscode', { recursive: true });
-          fs.writeFileSync(mcpPath, JSON.stringify(config, null, 2) + String.fromCharCode(10));
-
-          const verified = JSON.parse(fs.readFileSync(mcpPath, 'utf8'));
-          const server = verified.servers['playwright-test'];
-          if (server.command !== 'node' || server.args[1] !== 'run-test-mcp-server')
-            throw new Error('Configuração MCP Playwright inválida.');
-
-          if (!fs.existsSync('tests/agent-lab/package-lock.json'))
-            throw new Error('package-lock.json do laboratório não foi gerado.');
-
-          console.log('Três agentes gerados, adaptados ao MCP local e protegidos pelas regras do FitControl.');
-          console.log('Configuração MCP e lockfile validados.');
-          NODE
 
       - name: Upload generated agent definitions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
