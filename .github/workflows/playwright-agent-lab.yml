@@ -64,7 +64,7 @@ jobs:
 
       - name: Start FitControl against an empty disposable database
         env:
-          APP_ENV: test
+          APP_ENV: production
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
           DB_NAME: fitcontrol_agent_lab
