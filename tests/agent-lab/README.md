@@ -59,15 +59,21 @@ O servidor precisa receber as variáveis de ambiente de conexão apropriadas. N�
 
 ## Inicializar os agentes no VS Code
 
-Use VS Code 1.105 ou superior para a experiência agentic. Depois de executar `npm install` no laboratório, volte à raiz do repositório e execute o CLI local da dependência isolada:
+Use VS Code 1.105 ou superior para a experiência agentic. Depois de executar `npm install` no laboratório, volte à raiz do repositório e execute:
 
 ```bash
 node tests/agent-lab/node_modules/@playwright/test/cli.js init-agents --loop=vscode --config=tests/agent-lab/playwright.config.ts
 ```
 
-O comando gera as definições VS Code em `.github/chatmodes/` e adiciona a configuração do servidor em `.vscode/mcp.json`. Ele também cria `specs/README.md` quando a pasta `specs/` ainda não existe. Revise todos esses arquivos antes de versioná-los.
+Na versão 1.65.2, `--loop=vscode` gera agentes no formato atual do GitHub Copilot em `.github/agents/` e configura o servidor MCP em `.vscode/mcp.json`. O inicializador também pode criar `.github/workflows/copilot-setup-steps.yml` para o ambiente do coding agent. **Revise esse workflow gerado antes de mantê-lo ou publicá-lo**; ele não faz parte dos workflows de teste do FitControl e não deve ser integrado automaticamente.
 
-Como o pacote está instalado dentro de `tests/agent-lab`, a configuração padrão gerada para o MCP (`npx playwright run-test-mcp-server`) não deve ser mantida sem adaptação: ela poderia não localizar a dependência local quando iniciada a partir da raiz. Ajuste **somente** a entrada `playwright-test` em `.vscode/mcp.json` para usar o CLI do laboratório:
+A opção `--loop=vscode-legacy` gera chatmodes antigos em `.github/chatmodes/`; não é a opção recomendada para o fluxo atual.
+
+O comando recebe `--config` para localizar o projeto de seed. A configuração de testes permanece em `tests/agent-lab/playwright.config.ts`; não mova nem substitua a configuração do E2E existente.
+
+### Ajustar o servidor MCP para a dependência isolada
+
+O inicializador cria a entrada `playwright-test` em `.vscode/mcp.json` usando `npx playwright run-test-mcp-server`. Como a dependência está instalada dentro de `tests/agent-lab`, ajuste **somente** essa entrada para apontar ao CLI local e à configuração isolada:
 
 ```json
 {
@@ -81,7 +87,7 @@ Como o pacote está instalado dentro de `tests/agent-lab`, a configuração padr
 }
 ```
 
-Preserve as demais entradas existentes no arquivo. O diretório `.vscode/` é ignorado pelo Git; a configuração MCP é local ao VS Code/Codespace. Recarregue a janela ou reinicie o servidor MCP após a alteração.
+Preserve as demais entradas existentes no arquivo. O diretório `.vscode/` é ignorado pelo Git; essa configuração MCP é local ao VS Code/Codespace. Recarregue a janela ou reinicie o servidor MCP após a alteração.
 
 ## Critérios para avançar
 
@@ -91,6 +97,7 @@ Preserve as demais entradas existentes no arquivo. O diretório `.vscode/` é ig
 4. O Healer é avaliado somente diante de uma falha controlada em laboratório. Não aceitar `skip` ou alteração de asserção como correção sem verificar o comportamento funcional.
 5. Nenhum arquivo de produção ou o script E2E existente é alterado pelo agente sem revisão explícita.
 6. Antes de integrar testes adicionais ao CI, gerar e revisar um lockfile, documentar a forma de instalação e avaliar o custo de execução.
+7. Qualquer workflow de setup criado pelo inicializador deve ser revisado separadamente e não será integrado por padrão.
 
 A próxima expansão deverá usar uma conta de teste e um banco descartável provisionados de forma controlada. Só depois comparamos estabilidade, cobertura e custo operacional com o runner atual.
 
@@ -99,3 +106,4 @@ A próxima expansão deverá usar uma conta de teste e um banco descartável pro
 - [Playwright Test Agents](https://playwright.dev/docs/test-agents)
 - [Playwright Test CLI](https://playwright.dev/docs/test-cli)
 - [Playwright Test for VS Code](https://playwright.dev/docs/getting-started-vscode)
+- [Código do inicializador na versão 1.65.2](https://github.com/microsoft/playwright/blob/v1.65.2/packages/playwright/src/agents/generateAgents.ts)
