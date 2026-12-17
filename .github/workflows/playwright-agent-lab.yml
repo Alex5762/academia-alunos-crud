@@ -121,7 +121,7 @@ jobs:
             ]
           };
           fs.mkdirSync('.vscode', { recursive: true });
-          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + String.fromCharCode(10));
           const verified = JSON.parse(fs.readFileSync(path, 'utf8'));
           if (verified.servers['playwright-test'].args[1] !== 'run-test-mcp-server')
             throw new Error('Configuração MCP Playwright inválida.');
