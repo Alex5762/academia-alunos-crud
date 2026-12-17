@@ -39,7 +39,7 @@ const agents = {
       '- Submit the structured plan with planner_submit_plan.',
       '- Do not call planner_save_plan and do not write or modify any workspace file.',
       '- Present the plan and the evidence/limitations in your final response for human review.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   'playwright-test-generator.agent.md': {
     tools: [
@@ -76,7 +76,7 @@ const agents = {
       '- Explain the mapping from each approved plan expectation to its assertion.',
       '- Mark assumptions, unverified behavior, and any plan items that cannot safely be generated.',
       '- A human must review and apply any proposed file change.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   'playwright-test-healer.agent.md': {
     tools: [
@@ -107,7 +107,7 @@ const agents = {
       '- Report the exact test result, browser evidence, likely root cause, confidence, and unresolved questions.',
       '- If the root cause is uncertain or indicates an application/environment defect, stop and report rather than attempting a fix.',
       '- You may describe a proposed correction in prose, but do not produce or apply a file edit.',
-    ].join('\\n'),
+    ].join('\n'),
   },
 };
 
@@ -117,10 +117,10 @@ function fail(message) {
 }
 
 function frontMatterParts(source, file) {
-  const match = source.match(/^---\\n([\\s\\S]*?)\\n---\\n([\\s\\S]*)$/);
+  const match = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match)
     throw new Error('Frontmatter YAML inválido: ' + file);
-  return { header: match[1].split('\\n') };
+  return { header: match[1].split('\n') };
 }
 
 function removeExistingToolsBlock(lines) {
@@ -128,12 +128,12 @@ function removeExistingToolsBlock(lines) {
   let skipping = false;
 
   for (const line of lines) {
-    if (/^tools:\\s*$/.test(line)) {
+    if (/^tools:\s*$/.test(line)) {
       skipping = true;
       continue;
     }
     if (skipping) {
-      if (/^\\S/.test(line) || line.trim() === '') {
+      if (/^\S/.test(line) || line.trim() === '') {
         skipping = false;
       } else {
         continue;
@@ -166,7 +166,7 @@ function parseTopLevelTools(header) {
     throw new Error('Lista de ferramentas do agente ausente.');
   const result = [];
   for (let i = start + 1; i < header.length && /^  - /.test(header[i]); i++) {
-    const match = header[i].match(/^  - "playwright-test\\/([^"]+)"$/);
+    const match = header[i].match(/^  - "playwright-test\/([^"]+)"$/);
     if (!match)
       throw new Error('Entrada de ferramenta fora do formato esperado: ' + header[i]);
     result.push(match[1]);
@@ -223,7 +223,7 @@ function hardenAgent(file, definition) {
     '',
     definition.instructions,
     '',
-  ].join('\\n');
+  ].join('\n');
 
   fs.writeFileSync(filePath, hardened);
 
@@ -246,7 +246,7 @@ function hardenAgent(file, definition) {
       throw new Error('Ferramenta proibida habilitada em ' + file + ': ' + tool);
   }
 
-  if (generated.includes('tools:\\n      - "*"'))
+  if (generated.includes('tools:\n      - "*"'))
     throw new Error('Wildcard MCP permaneceu habilitado: ' + file);
   if (!generated.includes('command: node') || !generated.includes(CLI) || !generated.includes(CONFIG))
     throw new Error('Comando MCP não aponta para a instalação/configuração isoladas: ' + file);
