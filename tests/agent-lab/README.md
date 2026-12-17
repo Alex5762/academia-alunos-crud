@@ -29,7 +29,7 @@ A partir da raiz do repositório:
 
 ```bash
 cd tests/agent-lab
-npm install
+npm ci
 npx playwright install chromium
 npm test
 ```
@@ -89,14 +89,36 @@ O inicializador cria a entrada `playwright-test` em `.vscode/mcp.json` usando `n
 
 Preserve as demais entradas existentes no arquivo. O diretório `.vscode/` é ignorado pelo Git; essa configuração MCP é local ao VS Code/Codespace. Recarregue a janela ou reinicie o servidor MCP após a alteração.
 
+## Hardening das definições geradas
+
+O workflow de laboratório gera os agentes em um ambiente descartável e aplica `tests/agent-lab/scripts/harden-agents.mjs` antes de publicar o artefato. O script substitui as permissões amplas do template oficial por allowlists individuais no frontmatter do Copilot e na configuração MCP de cada agente.
+
+Em seguida, `tests/agent-lab/scripts/validate-agent-tool-contract.mjs` compara essas allowlists com o registro real de ferramentas MCP da versão instalada do Playwright. A validação falha se encontrar ferramenta inexistente, divergência entre as duas listas, ferramenta explicitamente proibida ou Healer com permissões.
+
+Permissões atuais do laboratório:
+
+- **Planner:** snapshot, mensagens de console, preparação da página-semente e submissão estruturada do plano. Não navega, não interage e não grava arquivos.
+- **Generator:** snapshot, espera e verificações de visibilidade/valor, preparação da página-semente e leitura do log. Não navega, não interage e não grava testes; deve apenas propor código para revisão humana.
+- **Healer:** desabilitado (`tools: []`). As ferramentas oficiais `test_run` e `test_debug` aceitam caminhos/IDs arbitrários, portanto instruções no prompt não são uma barreira técnica suficiente para limitar sua execução ao seed. Só reavaliar após criar um wrapper MCP com allowlist de caminho aplicada no servidor.
+
+Para reproduzir a geração e o hardening localmente, execute o inicializador e depois os scripts na ordem:
+
+```bash
+node tests/agent-lab/node_modules/@playwright/test/cli.js init-agents --loop=vscode --config=tests/agent-lab/playwright.config.ts
+node tests/agent-lab/scripts/harden-agents.mjs
+node tests/agent-lab/scripts/validate-agent-tool-contract.mjs
+```
+
+O workflow mantém as definições geradas como artefato de CI, não como arquivos versionados automaticamente. Revise o conteúdo do artefato antes de qualquer uso interativo. O MCP ainda precisa ser conectado manualmente no VS Code/Copilot; o CI não comprova uma sessão real de agente.
+
 ## Critérios para avançar
 
 1. O seed test passa em Chromium, sem depender de dados de negócio.
-2. O Planner gera um plano fiel ao escopo realmente explorado.
-3. O Generator cria um teste executável, revisado manualmente.
-4. O Healer é avaliado somente diante de uma falha controlada em laboratório. Não aceitar `skip` ou alteração de asserção como correção sem verificar o comportamento funcional.
-5. Nenhum arquivo de produção ou o script E2E existente é alterado pelo agente sem revisão explícita.
-6. Antes de integrar testes adicionais ao CI, gerar e revisar um lockfile, documentar a forma de instalação e avaliar o custo de execução.
+2. O contrato das ferramentas dos agentes corresponde ao registro real do Playwright 1.65.2.
+3. O Planner é exercitado em sessão interativa isolada e produz um plano fiel às observações reais, sem interações ou gravações.
+4. O Generator é exercitado somente com plano aprovado e deve propor código sem gravar arquivos.
+5. O Healer permanece desabilitado até existir um wrapper que imponha a allowlist do seed no servidor, não apenas no prompt.
+6. Nenhum arquivo de produção ou o script E2E existente é alterado sem revisão explícita.
 7. Qualquer workflow de setup criado pelo inicializador deve ser revisado separadamente e não será integrado por padrão.
 
 A próxima expansão deverá usar uma conta de teste e um banco descartável provisionados de forma controlada. Só depois comparamos estabilidade, cobertura e custo operacional com o runner atual.
