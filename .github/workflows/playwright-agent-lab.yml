@@ -98,6 +98,7 @@ jobs:
           set -Eeuo pipefail
           node tests/agent-lab/node_modules/@playwright/test/cli.js init-agents --loop=vscode --config=tests/agent-lab/playwright.config.ts
           node tests/agent-lab/scripts/harden-agents.mjs
+          node tests/agent-lab/scripts/validate-agent-tool-contract.mjs
           test -s .github/agents/playwright-test-planner.agent.md
           test -s .github/agents/playwright-test-generator.agent.md
           test -s .github/agents/playwright-test-healer.agent.md
