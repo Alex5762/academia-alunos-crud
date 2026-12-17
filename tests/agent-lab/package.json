@@ -1,0 +1,13 @@
+{
+  "name": "fitcontrol-playwright-agent-lab",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Laboratório isolado para avaliar Playwright Test e seus agentes no FitControl.",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
